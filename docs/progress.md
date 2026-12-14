@@ -2,7 +2,7 @@
 
 > Update this file at the end of each step so work can be resumed from any machine or session.
 
-Last updated: 2026-12-14 (step 56, template release preparation)
+Last updated: 2026-12-15 (step 57, Base UI toast migration)
 
 ## Goal
 
@@ -39,7 +39,7 @@ Ground rules for how we work:
 | Calendar | react-day-picker + date-fns (shadcn `calendar` in `@acciiio/ui`) | 10.0.2, 4.4.0 | What shadcn `calendar` is built on; date-fns formats calendar selections as `YYYY-MM-DD` |
 | Unit and component tests | Vitest (browser mode, Playwright Chromium) + Testing Library | 5.1.2, React 16.3.3 | Same setup as core; components run in a real browser |
 | End-to-end tests | Playwright | 1.66.0 | Checks the production build: status codes, metadata, CSS, phone layout |
-| Toasts | sonner (shadcn `sonner` in `@acciiio/ui`) | 2.0.8 | What shadcn ships; `toast()` from anywhere, one app `Toaster` |
+| Toasts | Base UI via `@acciiio/ui/toast` | 1.9.0 | One shared manager, one app-wide host at the top center |
 
 ## Completed steps
 
@@ -115,6 +115,8 @@ Ground rules for how we work:
 
 56. **Release preparation**. Added a manual GitHub Release workflow with reusable checks, Dependabot groups for npm, issue and pull request templates, contribution and security policies, and upgrade instructions. After merging, dispatch Release on main with a minor increment for v0.1.0. See [the runbook](releases.md). Verified both Genesis and a renamed copy with a frozen install, lint, type checks, 39 Vitest tests, the production build and 10 Playwright tests. The shared configuration uses a JSON import attribute so Node can load it during browser test discovery.
 
+57. **Base UI toast migration**. Switched the app provider and its browser tests to `@acciiio/ui/toast`. The published UI 0.1.2 needs the version-specific pnpm patch in `patches/` until the next Core release. See the README for removal steps. The lockfile still installs Core from npm.
+
 ## Current structure
 
 ```
@@ -161,7 +163,7 @@ acciiio/core (separate repository, published to npm)
 | Switches that save immediately: disabled while saving, roll back and notify on failure, optimistic or wait-for-response | Data fetching step | TanStack Query mutations; conventions 10.12 |
 | Optional text fields: keep `""` or convert to `undefined`/`null` | Data fetching step (API shape) | Forms keep `""`; conversion belongs where data is sent |
 | Data table: shadcn `table` + TanStack Table, or a grid library | When list screens are built (postponed by the user; a grid library may be used) | Sorting, paging, row selection; the inputs become its filters |
-| Dark mode switching mechanism (toggle / OS setting) | When dark mode is actually needed | conventions 6.7; then also pass `theme` to `Toaster` (11.1) |
+| Dark mode switching mechanism (toggle / OS setting) | When dark mode is actually needed | conventions 6.7; toast colors use the shared theme tokens (11.1) |
 | Data fetching: server components, TanStack Query, or both | Data fetching step | Next.js server components can fetch; client screens may still want TanStack Query |
 | Reading path and search params in pages (page props vs. hooks), Zod validation of search params | First screen with params | conventions 5.3 |
 | Breadcrumb titles of screens not in the menu (detail pages) | First such screen | conventions 8.3 |

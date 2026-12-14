@@ -23,7 +23,7 @@ it("Accio! shows toast.add() calls in the app toaster at the top center", async 
     </Providers>,
   );
   act(() => {
-    toast.add({ type: "success", title:"Saved", description: "Order ORD-1" });
+    toast.add({ type: "success", title: "Saved", description: "Order ORD-1" });
   });
   expect(await screen.findByText("Saved")).toBeTruthy();
   expect(screen.getByText("Order ORD-1")).toBeTruthy();
