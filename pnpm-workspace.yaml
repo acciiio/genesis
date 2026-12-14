@@ -2,6 +2,13 @@
 minimumReleaseAgeExclude:
   - "@acciiio/*"
 
+# Refuse a version published with weaker evidence than earlier ones (e.g. a stolen token instead of
+# trusted publishing). This guards the @acciiio releases that skip the release-age delay above.
+trustPolicy: no-downgrade
+# Check only versions published in the last 7 days (in minutes, as pnpm itself does). Older backports such as
+# semver@6.3.1 and chokidar@4.0.3 shipped without provenance after newer releases had it.
+trustPolicyIgnoreAfter: 10080
+
 # Remove this workaround when the Steiger plugin replaces tsconfck.
 overrides:
   "@feature-sliced/steiger-plugin@0.8.2>tsconfck": "-"

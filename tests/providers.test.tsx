@@ -1,0 +1,94 @@
+import { ModalButton, ModalLayout, openModal } from "@acciiio/ui/modal";
+import { toast } from "@acciiio/ui/sonner";
+import { act, render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { createContext, useContext } from "react";
+import { expect, it } from "vitest";
+
+import { Providers } from "@/app/entrypoint/providers";
+
+it("Accio! renders the app inside the providers", () => {
+  render(
+    <Providers>
+      <p>App content</p>
+    </Providers>,
+  );
+  expect(screen.getByText("App content")).toBeTruthy();
+});
+
+it("Accio! shows toast() calls in the app toaster at the top center", async () => {
+  render(
+    <Providers>
+      <p>App content</p>
+    </Providers>,
+  );
+  act(() => {
+    toast.success("Saved", { description: "Order ORD-1" });
+  });
+  expect(await screen.findByText("Saved")).toBeTruthy();
+  expect(screen.getByText("Order ORD-1")).toBeTruthy();
+  const toaster = document.querySelector<HTMLElement>("[data-sonner-toaster]");
+  expect(toaster?.dataset.yPosition).toBe("top");
+  expect(toaster?.dataset.xPosition).toBe("center");
+  act(() => {
+    toast.dismiss();
+  });
+});
+
+const SessionContext = createContext("none");
+const SessionName = () => <p>Signed in as {useContext(SessionContext)}</p>;
+
+it("Accio! renders openModal() content inside the app tree and returns its value", async () => {
+  const user = userEvent.setup();
+  // Context provided above the providers, as the root layout could add later (auth, data cache).
+  render(
+    <SessionContext.Provider value="Hana">
+      <Providers>
+        <p>App content</p>
+      </Providers>
+    </SessionContext.Provider>,
+  );
+  let result: Promise<boolean | undefined> = Promise.resolve(undefined);
+  act(() => {
+    result = openModal<boolean>(() => (
+      <ModalLayout
+        title="Delete this order?"
+        footer={
+          <>
+            <ModalButton variant="outline" data-autofocus>
+              Cancel
+            </ModalButton>
+            <ModalButton variant="destructive" value>
+              Delete
+            </ModalButton>
+          </>
+        }
+      >
+        <SessionName />
+      </ModalLayout>
+    ));
+  });
+  const dialog = await screen.findByRole("dialog", { name: "Delete this order?" });
+  expect(dialog.textContent).toContain("Signed in as Hana");
+  await waitFor(() => expect(document.activeElement?.textContent).toBe("Cancel"));
+  await user.click(screen.getByRole("button", { name: "Delete" }));
+  await expect(result).resolves.toBe(true);
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+});
+
+it("Accio! resolves undefined when a modal is dismissed", async () => {
+  const user = userEvent.setup();
+  render(
+    <Providers>
+      <p>App content</p>
+    </Providers>,
+  );
+  let result: Promise<string | undefined> = Promise.resolve("not opened");
+  act(() => {
+    result = openModal<string>(() => <ModalLayout title="Details">Body</ModalLayout>);
+  });
+  await screen.findByRole("dialog", { name: "Details" });
+  await user.keyboard("{Escape}");
+  await expect(result).resolves.toBeUndefined();
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+});

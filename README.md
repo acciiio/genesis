@@ -20,8 +20,28 @@ Open http://localhost:3000. Pages are not indexed by search engines unless a pag
 | `pnpm start` | Serve the production build |
 | `pnpm lint` | Biome, then Steiger (FSD rules) on `src` |
 | `pnpm lint:fix` | Biome fixes: formatting, import order, class order |
+| `pnpm typecheck` | Types of the app, tests and config files |
+| `pnpm test` | Repository rules (Node) and component tests (headless Chromium) |
+| `pnpm test:watch` | The same, rerun on change |
+| `pnpm test:coverage` | The same, with 100% coverage required for `src`; report in `coverage/index.html` |
+| `pnpm test:e2e` | Production build, then Playwright tests against `next start` on port 3918 |
 
-`pnpm lint` and `pnpm build` must pass before every commit.
+After `pnpm install`, install the test browser once: `pnpm exec playwright install chromium --only-shell` (add `--with-deps` on Linux CI). Test rules are in conventions section 12.
+
+The **Checks** workflow runs lint, type check, coverage and end-to-end tests on every pull request and push to `main`. All of them must pass before merging.
+
+## Branches
+
+`main` accepts changes only through pull requests, and only an organization owner can merge them (rulesets **Protect main** and **Owner merges only**). The `verify` job of the Checks workflow must pass before merging. Work on a branch and open a pull request; GitHub deletes the branch after the merge.
+
+## Security
+
+- `next.config.ts` sends a Content Security Policy and other security headers on every response. Add an outside origin (API, analytics) to the matching CSP directive in the same change.
+- Workflows pin actions to commit SHAs; the repository refuses unpinned actions, and Dependabot proposes updates.
+- pnpm refuses dependency versions whose publishing evidence got weaker (`trustPolicy: no-downgrade`).
+- Keep secrets in `.env*` files, which are ignored. Commit only an `.env.example` without values.
+
+Details and reasons: conventions section 13.
 
 ## Structure
 
@@ -32,6 +52,8 @@ src/
   app/                   # FSD app layer: providers, global CSS
   pages/                 # home, not-found
   widgets/app-layout/    # shell: sidebar, header, menu items
+tests/                   # Vitest: repository rules (*.test.ts) and component tests (*.test.tsx)
+e2e/                     # Playwright tests against the production build
 docs/                    # conventions and progress
 patches/                 # Steiger plugin fix (see progress, known issues)
 ```

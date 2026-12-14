@@ -1,0 +1,13 @@
+# Workflows pin actions to commit SHAs; Dependabot proposes updates to those pins.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    # Wait a week after a release before proposing it, like pnpm's minimum release age.
+    cooldown:
+      default-days: 7
+    groups:
+      actions:
+        patterns: ["*"]

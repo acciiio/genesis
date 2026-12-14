@@ -2,7 +2,7 @@
 
 > Update this file at the end of each step so work can be resumed from any machine or session.
 
-Last updated: 2026-12-14 (step 50, English text)
+Last updated: 2026-12-14 (step 53, core package update)
 
 ## Goal
 
@@ -31,12 +31,14 @@ Ground rules for how we work:
 | Architecture | Feature-Sliced Design (pure, v2.1) | steiger 0.10.0 + plugin 0.8.2 | Explicit placement rules, enforced by linter |
 | Router | Next.js App Router (`typedRoutes`) | (Next.js) | Folder routes in the root `app/`, re-exporting FSD pages; typed `href` |
 | Styling | Tailwind CSS v4 | 4.3.5 | Fast for business UIs, fits FSD, CSS-first tokens |
-| Shared packages | `@acciiio/ui`, `@acciiio/hooks`, `@acciiio/utils` (npm, from `acciiio/core`) | 0.1.1, 0.1.0, 0.1.0 | Components, hooks and utilities reused across apps, tested in core; the app imports `@acciiio/ui` directly |
+| Shared packages | `@acciiio/ui`, `@acciiio/hooks`, `@acciiio/utils` (npm, from `acciiio/core`) | 0.1.2, 0.1.1, 0.2.0 | Components, hooks and utilities reused across apps, tested in core; the app imports `@acciiio/ui` directly |
 | UI components | shadcn/ui on Base UI, preset `base-vega` (in `@acciiio/ui`) | CLI 4.24.1, Base UI 1.9.0 | Owned code, Tailwind + semantic tokens; Vega ≈ previous `new-york` |
 | Forms | React Hook Form + `@hookform/resolvers` | not installed (add with the first form) | Most used, most material, used before |
 | Schema | Zod | not installed (add with the first form or search params) | De facto standard; forms and router `validateSearch` |
 | Long lists | @tanstack/react-virtual (in `@acciiio/ui`) | 3.14.34 | Measure visible rows and scroll to keyboard highlights in Autocomplete |
 | Calendar | react-day-picker + date-fns (shadcn `calendar` in `@acciiio/ui`) | 10.0.2, 4.4.0 | What shadcn `calendar` is built on; date-fns formats calendar selections as `YYYY-MM-DD` |
+| Unit and component tests | Vitest (browser mode, Playwright Chromium) + Testing Library | 5.1.2, React 16.3.3 | Same setup as core; components run in a real browser |
+| End-to-end tests | Playwright | 1.66.0 | Checks the production build: status codes, metadata, CSS, phone layout |
 | Toasts | sonner (shadcn `sonner` in `@acciiio/ui`) | 2.0.8 | What shadcn ships; `toast()` from anywhere, one app `Toaster` |
 
 ## Completed steps
@@ -101,6 +103,11 @@ Ground rules for how we work:
 
 50. **English text**. Replaced all Korean text in the repository with English: the menu (`Home`), the 404 page, `<html lang="en">`, and the examples and quoted labels in the docs. Quoted labels now match the English strings `@acciiio/ui` ships (`End date`, `End time`, `Discard unsaved changes?`). Lint and production build passed.
 
+51. **Tests and repository protection** (branch `test/boilerplate`). Added Vitest with a Node project for repository rules and a Chromium project for components, Playwright tests against the production build, `pnpm typecheck` and the **Checks** workflow (conventions 12). 29 Vitest tests cover all of `src` (100% lines, branches, functions); 8 Playwright tests cover the home page, metadata, theme CSS, sidebar collapse and shortcut, the phone sheet, the 404 page and the missing Lab. Both suites passed three runs in a row. Breaking the breadcrumb's path matching or the phone sheet's close-on-navigate made the matching tests fail. `.gitignore` now covers env files and test output. On GitHub, both `acciiio/genesis` and `acciiio/core` have the rulesets **Protect main** (pull requests only, no force pushes or deletion) and **Owner merges only** (only organization owners can update `main`, and only through a pull request). genesis now has secret scanning and push protection; GitHub Actions can no longer create or approve pull requests in genesis. (core turned it back on: the same setting lets Changesets open the Version Packages pull request.)
+
+52. **Security hardening** (conventions 13). `next.config.ts` sends a Content Security Policy without nonces (pages stay static), HSTS, `nosniff`, `Referrer-Policy` and `Permissions-Policy`, and no `X-Powered-By`; the production build and the dev server ran without console errors under it. `pnpm-workspace.yaml` sets `trustPolicy: no-downgrade` with `trustPolicyIgnoreAfter: 10080` (two 2023–2024 backports, `semver@6.3.1` and `chokidar@4.0.3`, failed without it). `@acciiio/ui` 0.1.1 has trusted-publishing provenance; `@acciiio/hooks` and `@acciiio/utils` 0.1.0 were published by hand and get the same protection from their first CI release. Workflows in both repositories pin actions to commit SHAs (checkout v6.1.0, setup-node v6.5.0, upload-artifact v6.0.0), both repositories require pinned actions, and `.github/dependabot.yml` proposes updates with a 7-day cooldown. genesis's **Protect main** now requires the `verify` check (reported by GitHub Actions only), and merged branches are deleted automatically in both repositories. In `acciiio/core` (branch `chore/security-hardening`): the same pins and Dependabot config, `.env*` in `.gitignore`, and the README notes owner-only merges. 33 Vitest tests (100% coverage of `src`) and 10 Playwright tests now pass; new tests check the headers, the trust policy and the action pins, and fail when those are undone.
+53. **Core package update**. Updated `@acciiio/ui` to 0.1.2 from npm. It brings in `@acciiio/hooks` 0.1.1 and `@acciiio/utils` 0.2.0. Genesis imports only the UI package directly. The frozen install, lint, type check, production build, 33 Vitest tests and 10 Playwright tests passed. Coverage of `src` stayed at 100%. The dependency audit reported no vulnerabilities. Workflow actions moved to the v7 pins core uses (checkout v7.0.1, setup-node v7.2.0, upload-artifact v7.0.2), so Dependabot has nothing to propose after the first merge.
+
 ## Current structure
 
 ```
@@ -110,6 +117,8 @@ genesis/
   src/app/                 # providers and global CSS importing @acciiio/ui/theme.css
   src/pages/               # home and not-found
   src/widgets/app-layout/  # header, sidebar and menu
+  tests/                   # Vitest: repository rules and component tests
+  e2e/                     # Playwright against the production build
 acciiio/core (separate repository, published to npm)
   packages/ui/             # components, modal host, theme and Tailwind sources
   packages/hooks/          # useIsMobile, useControllableValue, useSingleSelection
@@ -121,7 +130,7 @@ acciiio/core (separate repository, published to npm)
 
 1. Install Node 26 via fnm (or another manager that reads `.nvmrc`) and enable pnpm 12.29.0 for Node 26.
 2. `git clone` → `pnpm install`. The `@acciiio` packages come from npm. Update them with `pnpm up "@acciiio/*"`. Run `pnpm dev` in `acciiio/core` for Lab. To try unreleased core changes, follow "Unreleased core changes" in [`README.md`](../README.md).
-3. Check: `pnpm lint` and `pnpm build` pass; `pnpm dev` serves the app.
+3. Install the test browser with `pnpm exec playwright install chromium --only-shell`. Check: `pnpm lint`, `pnpm typecheck`, `pnpm test:coverage`, `pnpm test:e2e` and `pnpm build` pass; `pnpm dev` serves the app.
 4. In VS Code, install the recommended Biome extension (`.vscode/extensions.json`).
 5. Start a new agent session and point it at this file and [`conventions.md`](conventions.md).
 
@@ -134,7 +143,6 @@ acciiio/core (separate repository, published to npm)
 - The 404 page is unstyled and renders outside the shell. Recommended: render it inside the shell. Postponed by the user.
 - The sidebar shows a placeholder brand (`G` and `genesis` text). Replace with the real logo when known.
 - Sidebar open/closed state is written to a cookie by shadcn but never read back (`defaultOpen` is not wired). With Next.js the layout can now read the cookie on the server. Recommended: wire it up so the state survives a reload. Postponed by the user.
-- The mobile sidebar sheet was not re-checked after the move to Next.js (step 37).
 
 ## Deferred decisions
 
@@ -148,7 +156,7 @@ acciiio/core (separate repository, published to npm)
 | Data fetching: server components, TanStack Query, or both | Data fetching step | Next.js server components can fetch; client screens may still want TanStack Query |
 | Reading path and search params in pages (page props vs. hooks), Zod validation of search params | First screen with params | conventions 5.3 |
 | Breadcrumb titles of screens not in the menu (detail pages) | First such screen | conventions 8.3 |
-| Hosting: static export, Node server, or Cloudflare (OpenNext) | First real deployment | Static export would rule out server features |
+| Hosting: static export, Node server, or Cloudflare (OpenNext) | First real deployment | Static export would rule out server features, and ignores the security headers in `next.config.ts` (the host must set them; conventions 13.1) |
 
 ## Known issues and caveats
 
@@ -159,7 +167,9 @@ acciiio/core (separate repository, published to npm)
 - **shadcn components need manual conversion** after `shadcn add` (function → arrow, export shape, props types); see conventions 7.2.
 - **Biome cannot parse some Tailwind arbitrary variants** (`[[data-x]_&]:`, `has-[[data-x]:focus-visible]:`); in `@acciiio/ui` they are kept in a constant in `input-group.tsx`, rewritten in `sidebar.tsx` as `group-data-*` and in `field.tsx` as `peer-data-[variant=legend]/field-legend:` (legend gets `peer/field-legend`; general sibling instead of adjacent, same effect in practice) (conventions 7.2).
 - **`next dev` writes a block into `AGENTS.md`** (`<!-- BEGIN:nextjs-agent-rules -->`) and re-adds it if removed; kept and committed at the user's decision (`agentRules: false` in `next.config.ts` would turn it off).
-- **pnpm minimum release age**: pnpm 12 does not install releases published less than a day ago. `pnpm-workspace.yaml` exempts `@acciiio/*`. Other new releases appear in `pnpm outdated` and `pnpm up` a day after publishing.
+- **pnpm minimum release age**: pnpm 12 does not install releases published less than a day ago. `pnpm-workspace.yaml` exempts `@acciiio/*` and guards them with `trustPolicy: no-downgrade` (conventions 13.2). Other new releases appear in `pnpm outdated` and `pnpm up` a day after publishing.
+- **Older core branches use unpinned actions**: both repositories now refuse unpinned actions, so a branch created in core before `chore/security-hardening` fails its checks until it is rebased on `main` after that branch is merged.
+- **Leaving the 404 page reloads the app**: Next.js loads `/` with a full page load from its not-found page, so the end-to-end test checks the destination, not client-side navigation.
 - **`usePathname()` is typed `string | null`** because of the root `pages/` folder; it is never null in the App Router (`app-header.tsx` falls back to `"/"`).
 
 ## Next step candidates
