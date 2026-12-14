@@ -1124,7 +1124,9 @@ To draw a modal from scratch, return `Dialog` parts instead of `ModalLayout` (`D
 | `pnpm test` / `pnpm test:watch` | Repository rules and component tests |
 | `pnpm test:coverage` | The same, with 100% coverage required for `src` |
 | `pnpm test:e2e` | Production build, then the Playwright tests on port 3918 |
-| `pnpm typecheck` | Types of `app`, `src`, `tests`, `e2e` and config files (`tsconfig.test.json`) |
+| `pnpm typecheck` | Generate Next.js route types, then check `app`, `src`, `scripts`, `tests`, `e2e` and config files (`tsconfig.test.json`) |
+
+Run `next typegen` before `tsc` in the typecheck script. This creates the ignored `next-env.d.ts` on a fresh checkout so router types match a local build, including the nullable pathname in compatibility mode.
 
 After `pnpm install`, install the browser once: `pnpm exec playwright install chromium --only-shell`.
 
@@ -1188,3 +1190,10 @@ Every response (pages, 404, static files) gets these headers from `headers()` in
 
 **Reason**: A tag can be moved to other code; a SHA cannot. Read-only defaults and owner-only merges keep one compromised workflow, dependency or account from reaching `main` or the npm packages.
 
+
+## 14. Genesis template and releases
+
+- Keep the public display name and description in `src/shared/config/project.json`. Import them through `@/shared/config` so the layout, sidebar, home page and tests use one source. Only the setup command changes the initial package name and README. This avoids replacing unrelated text or injecting user input into source files.
+- Use [GitHub releases](releases.md) for the template. Keep the app package private. Manual version selection lets maintainers group related changes. Release runs reuse the checks workflow and publish only the verified main commit in the upstream repository. Protect `v*` tags against updates and deletion so projects can refer to stable starting points.
+- Check npm daily with Dependabot. Group `@acciiio/*` updates so related releases arrive together. A seven-day cooldown applies to other routine updates. Keep Next.js and React updates separate for review and group compatible development tool updates. GitHub Actions keeps its weekly schedule. All updates need review.
+- Document manual upgrades in [migration guides](migrations/README.md) because new projects have independent Git histories.

@@ -2,7 +2,7 @@
 
 > Update this file at the end of each step so work can be resumed from any machine or session.
 
-Last updated: 2026-12-14 (step 53, core package update)
+Last updated: 2026-12-14 (step 56, template release preparation)
 
 ## Goal
 
@@ -106,7 +106,14 @@ Ground rules for how we work:
 51. **Tests and repository protection** (branch `test/boilerplate`). Added Vitest with a Node project for repository rules and a Chromium project for components, Playwright tests against the production build, `pnpm typecheck` and the **Checks** workflow (conventions 12). 29 Vitest tests cover all of `src` (100% lines, branches, functions); 8 Playwright tests cover the home page, metadata, theme CSS, sidebar collapse and shortcut, the phone sheet, the 404 page and the missing Lab. Both suites passed three runs in a row. Breaking the breadcrumb's path matching or the phone sheet's close-on-navigate made the matching tests fail. `.gitignore` now covers env files and test output. On GitHub, both `acciiio/genesis` and `acciiio/core` have the rulesets **Protect main** (pull requests only, no force pushes or deletion) and **Owner merges only** (only organization owners can update `main`, and only through a pull request). genesis now has secret scanning and push protection; GitHub Actions can no longer create or approve pull requests in genesis. (core turned it back on: the same setting lets Changesets open the Version Packages pull request.)
 
 52. **Security hardening** (conventions 13). `next.config.ts` sends a Content Security Policy without nonces (pages stay static), HSTS, `nosniff`, `Referrer-Policy` and `Permissions-Policy`, and no `X-Powered-By`; the production build and the dev server ran without console errors under it. `pnpm-workspace.yaml` sets `trustPolicy: no-downgrade` with `trustPolicyIgnoreAfter: 10080` (two 2023–2024 backports, `semver@6.3.1` and `chokidar@4.0.3`, failed without it). `@acciiio/ui` 0.1.1 has trusted-publishing provenance; `@acciiio/hooks` and `@acciiio/utils` 0.1.0 were published by hand and get the same protection from their first CI release. Workflows in both repositories pin actions to commit SHAs (checkout v6.1.0, setup-node v6.5.0, upload-artifact v6.0.0), both repositories require pinned actions, and `.github/dependabot.yml` proposes updates with a 7-day cooldown. genesis's **Protect main** now requires the `verify` check (reported by GitHub Actions only), and merged branches are deleted automatically in both repositories. In `acciiio/core` (branch `chore/security-hardening`): the same pins and Dependabot config, `.env*` in `.gitignore`, and the README notes owner-only merges. 33 Vitest tests (100% coverage of `src`) and 10 Playwright tests now pass; new tests check the headers, the trust policy and the action pins, and fail when those are undone.
+
 53. **Core package update**. Updated `@acciiio/ui` to 0.1.2 from npm. It brings in `@acciiio/hooks` 0.1.1 and `@acciiio/utils` 0.2.0. Genesis imports only the UI package directly. The frozen install, lint, type check, production build, 33 Vitest tests and 10 Playwright tests passed. Coverage of `src` stayed at 100%. The dependency audit reported no vulnerabilities. Workflow actions moved to the v7 pins core uses (checkout v7.0.1, setup-node v7.2.0, upload-artifact v7.0.2), so Dependabot has nothing to propose after the first merge.
+
+54. **Clean checkout type checks**. Reproduced the nullable pathname error in PR #1. Running `next typegen` before TypeScript creates Next.js compatibility types on a fresh checkout.
+
+55. **Template setup**. Added the MIT license, project identity, one-time setup command and a production preview. The app and its tests use the same public name and description. The GitHub repository is a template with a description, topics, private vulnerability reporting and protection against updating or deleting `v*` tags.
+
+56. **Release preparation**. Added a manual GitHub Release workflow with reusable checks, Dependabot groups for npm, issue and pull request templates, contribution and security policies, and upgrade instructions. After merging, dispatch Release on main with a minor increment for v0.1.0. See [the runbook](releases.md). Verified both Genesis and a renamed copy with a frozen install, lint, type checks, 39 Vitest tests, the production build and 10 Playwright tests. The shared configuration uses a JSON import attribute so Node can load it during browser test discovery.
 
 ## Current structure
 
@@ -114,6 +121,8 @@ Ground rules for how we work:
 genesis/
   app/                     # Next.js routes for home and 404
   pages/README.md          # keeps Next.js from routing src/pages
+  scripts/setup-project.ts # one-time project setup
+  src/shared/config/       # public display name and description
   src/app/                 # providers and global CSS importing @acciiio/ui/theme.css
   src/pages/               # home and not-found
   src/widgets/app-layout/  # header, sidebar and menu
@@ -141,7 +150,7 @@ acciiio/core (separate repository, published to npm)
 - Korean IME Enter was verified with a simulated `isComposing` keydown, not with a real Korean keyboard. Try it by hand on `/lab/input` in the core Lab.
 - Date and time inputs: the calendar / time picker button is a Tab stop after each box (two in a range), so a form with many dates or times costs extra Tabs. Options: keep it, or take it out of the Tab order and open the calendar with a key (e.g. Alt+↓). Decide when a date-heavy screen appears.
 - The 404 page is unstyled and renders outside the shell. Recommended: render it inside the shell. Postponed by the user.
-- The sidebar shows a placeholder brand (`G` and `genesis` text). Replace with the real logo when known.
+- The sidebar uses the first letter of the project name. Replace it with the real logo when available.
 - Sidebar open/closed state is written to a cookie by shadcn but never read back (`defaultOpen` is not wired). With Next.js the layout can now read the cookie on the server. Recommended: wire it up so the state survives a reload. Postponed by the user.
 
 ## Deferred decisions

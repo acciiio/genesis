@@ -4,5 +4,5 @@
     "lib": ["ES2024", "DOM", "DOM.Iterable"],
     "incremental": false
   },
-  "include": ["next-env.d.ts", "app", "src", "tests", "e2e", "*.config.ts"]
+  "include": ["next-env.d.ts", "app", "src", "tests", "e2e", "scripts", "*.config.ts"]
 }

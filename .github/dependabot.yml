@@ -11,3 +11,17 @@ updates:
     groups:
       actions:
         patterns: ["*"]
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: daily
+    cooldown:
+      default-days: 7
+      exclude: ["@acciiio/*"]
+    groups:
+      core:
+        patterns: ["@acciiio/*"]
+      development:
+        dependency-type: development
+        exclude-patterns: ["next", "react", "react-dom", "@types/react", "@types/react-dom"]
+        update-types: ["minor", "patch"]

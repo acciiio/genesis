@@ -1,5 +1,7 @@
 import { expect, type Page, test } from "@playwright/test";
 
+import { project } from "@/shared/config";
+
 // Fails the test on uncaught exceptions and console errors, including hydration mismatches.
 const watchErrors = (page: Page) => {
   const errors: string[] = [];
@@ -19,13 +21,18 @@ test.describe("home", () => {
     const errors = watchErrors(page);
     const response = await page.goto("/");
     expect(response?.status()).toBe(200);
-    await expect(page).toHaveTitle("genesis");
-    await expect(page.locator("html")).toHaveAttribute("lang", "en");
-    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Hello, genesis");
-    await expect(sidebarContainer(page).getByRole("link", { name: "Home" })).toHaveAttribute(
-      "data-active",
-      "",
+    await expect(page).toHaveTitle(project.displayName);
+    await expect(page.locator('meta[name="description"]')).toHaveAttribute(
+      "content",
+      project.description,
     );
+    await expect(page.locator("html")).toHaveAttribute("lang", "en");
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+      `Hello, ${project.displayName}`,
+    );
+    await expect(
+      sidebarContainer(page).getByRole("link", { name: "Home", exact: true }),
+    ).toHaveAttribute("data-active", "");
     const breadcrumb = page.getByRole("navigation", { name: "breadcrumb" });
     await expect(breadcrumb.locator('[aria-current="page"]')).toHaveText("Home");
     expect(errors).toEqual([]);
@@ -96,7 +103,7 @@ test.describe("sidebar", () => {
     expect(cookies.find((cookie) => cookie.name === "sidebar_state")?.value).toBe("false");
 
     // Collapsed entries show their title on hover.
-    await sidebarContainer(page).getByRole("link", { name: "Home" }).hover();
+    await sidebarContainer(page).getByRole("link", { name: "Home", exact: true }).hover();
     await expect(page.locator('[data-slot="tooltip-content"]')).toHaveText("Home");
 
     await page.keyboard.press("ControlOrMeta+b");
@@ -114,7 +121,7 @@ test.describe("sidebar", () => {
     await trigger(page).click();
     const sheet = page.getByRole("dialog", { name: "Sidebar" });
     await expect(sheet).toBeVisible();
-    await sheet.getByRole("link", { name: "Home" }).click();
+    await sheet.getByRole("link", { name: "Home", exact: true }).click();
     await expect(sheet).toBeHidden();
 
     await trigger(page).click();
@@ -145,7 +152,9 @@ test.describe("not found", () => {
     const errors = watchErrors(page);
     await page.getByRole("link", { name: "Back to home" }).click();
     await expect(page).toHaveURL("/");
-    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Hello, genesis");
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+      `Hello, ${project.displayName}`,
+    );
     await expect(sidebar(page)).toHaveCount(1);
     expect(errors).toEqual([]);
   });

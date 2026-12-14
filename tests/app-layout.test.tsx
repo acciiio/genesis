@@ -5,6 +5,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { page } from "vitest/browser";
 
 import { Providers } from "@/app/entrypoint/providers";
+import { project } from "@/shared/config";
 import { AppLayout } from "@/widgets/app-layout";
 
 // The shell as the root layout mounts it: providers around the `(app)` route group layout.
@@ -43,7 +44,7 @@ it("Accio! renders the page inside the shell with the brand linking home", () =>
   const main = screen.getByRole("main");
   expect(within(main).getByText("Page content")).toBeTruthy();
   expect(main.querySelector("header")).not.toBeNull();
-  const brand = screen.getByRole("link", { name: /genesis/ });
+  const brand = screen.getByRole("link", { name: `${project.displayName} start page` });
   expect(brand.getAttribute("href")).toBe("/");
   expect(getSidebar()?.dataset.state).toBe("expanded");
 });
@@ -113,7 +114,9 @@ it("Accio! opens the menu as a sheet on phones and closes it once a link is chos
   await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
 
   await user.click(getHeaderTrigger());
-  const brand = within(await screen.findByRole("dialog")).getByRole("link", { name: /genesis/ });
+  const brand = within(await screen.findByRole("dialog")).getByRole("link", {
+    name: `${project.displayName} start page`,
+  });
   await user.click(brand);
   await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
 

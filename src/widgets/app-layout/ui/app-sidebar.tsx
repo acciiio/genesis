@@ -17,6 +17,8 @@ import {
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
+import { project } from "@/shared/config";
+
 import { NAV_ITEMS } from "../config/nav-items";
 
 export const AppSidebar = () => {
@@ -31,11 +33,15 @@ export const AppSidebar = () => {
       <SidebarHeader>
         <SidebarMenu>
           <SidebarMenuItem>
-            <SidebarMenuButton size="lg" render={<Link href="/" />} onClick={handleNavigate}>
+            <SidebarMenuButton
+              size="lg"
+              render={<Link href="/" aria-label={`${project.displayName} start page`} />}
+              onClick={handleNavigate}
+            >
               <div className="flex aspect-square size-8 items-center justify-center rounded-lg bg-sidebar-primary font-semibold text-sidebar-primary-foreground">
-                G
+                {Array.from(project.displayName)[0].toUpperCase()}
               </div>
-              <span className="font-semibold">genesis</span>
+              <span className="font-semibold">{project.displayName}</span>
             </SidebarMenuButton>
           </SidebarMenuItem>
         </SidebarMenu>
