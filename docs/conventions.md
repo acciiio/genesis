@@ -261,7 +261,7 @@ export const UserCard = () => { ... };
 
 **Reason**: Importers cannot rename the binding, so search and rename stay accurate. It fits the `export { X } from` re-exports of FSD public APIs (`index.ts`). Arrow functions cannot use `export default const`, so a default export would split declaration and export into two lines.
 
-**Exception**: Files that a tool reads by their default export: config files (`next.config.ts`, `postcss.config.mjs`) and Next.js route files in the root `app/` (`page.tsx`, `layout.tsx`, `not-found.tsx`), written as a re-export where possible (`export { HomePage as default } from "@/pages/home";`, 2.7).
+**Exception**: Files that a tool reads by their default export: config files (`next.config.ts`, `postcss.config.mjs`) and Next.js route files in the root `app/` (`page.tsx`, `layout.tsx`, `not-found.tsx`), written as a re-export where possible (`export { HomePage as default } from "@/pages/home";`, 2.7), and test stand-ins for modules with a default export (`tests/mocks/next-link.tsx`, 12.2).
 
 ### 4.3 `interface` vs `type`: use each for its own domain
 
@@ -1106,3 +1106,94 @@ Content is rendered by `<ModalHost />`, outside the component that opened it, so
 To draw a modal from scratch, return `Dialog` parts instead of `ModalLayout` (`DialogContent` with `position` and `showCloseButton`, `DialogHeader`, `DialogTitle`, `DialogDescription`, `DialogBody`, `DialogFooter`, `DialogClose`) from `@acciiio/ui/dialog`.
 
 **Reason**: Business screens open modals everywhere, often to collect input and act on it. One function that renders any component and returns its result keeps each call short, lets the content be a normal component (form state, API calls, routing), and works outside components. Presets such as `confirm()` were dropped: each wish to change their buttons (count, style, layout) turned into another option until they duplicated `ModalLayout`. What made them worth having (closing with a value, the pending lock, focus on Cancel) now lives in `ModalButton` and `data-autofocus`, so every modal gets it. Layout props were dropped for the same reason: a prop that only renames a Tailwind class is one more thing to learn. This follows the team's earlier `useModal().open(renderer)` design and fixes its gaps (one modal at a time, hook-only calls, content captured once, no closing animation). Try every case on `/lab/modal`.
+
+---
+
+## 12. Tests
+
+### 12.1 Three kinds, by what they check
+
+| Kind | Where | Runs in | Checks |
+| --- | --- | --- | --- |
+| Repository rules | `tests/*.test.ts` | Node (Vitest `node` project) | Files and config: menu entries point to pages, route files re-export public APIs (2.7), imported packages are declared (2.6), `@acciiio` packages come from npm, `.gitignore` |
+| Components | `tests/*.test.tsx` | Chromium (Vitest `browser` project) | `src` code rendered with Testing Library: shell, menu, breadcrumb, providers, pages |
+| End to end | `e2e/*.spec.ts` | Chromium (Playwright) against `next build` + `next start` | What only the real app shows: status codes, metadata, CSS from `@acciiio/ui`, hydration and console errors, phone layout |
+
+| Command | Runs |
+| --- | --- |
+| `pnpm test` / `pnpm test:watch` | Repository rules and component tests |
+| `pnpm test:coverage` | The same, with 100% coverage required for `src` |
+| `pnpm test:e2e` | Production build, then the Playwright tests on port 3918 |
+| `pnpm typecheck` | Generate Next.js route types, then check `app`, `src`, `scripts`, `tests`, `e2e` and config files (`tsconfig.test.json`) |
+
+Run `next typegen` before `tsc` in the typecheck script. This creates the ignored `next-env.d.ts` on a fresh checkout so router types match a local build, including the nullable pathname in compatibility mode.
+
+After `pnpm install`, install the browser once: `pnpm exec playwright install chromium --only-shell`.
+
+**Reason**: Most behavior here is wiring of `@acciiio/ui` (tested in core), so component tests check the wiring with real components in a real browser, and end-to-end tests check what only a Next.js build produces. File rules that review used to catch are cheap to check in Node.
+
+### 12.2 Next.js in component tests
+
+`next/link` and `next/navigation` need the App Router, so the `browser` project aliases them to `tests/mocks/` (`vitest.config.ts`): `Link` becomes a plain anchor and `usePathname` a `vi.fn`. Set the path per test with `vi.mocked(usePathname).mockReturnValue("/order")`. `tests/setup.ts` cancels anchor navigation so a click never unloads the test page.
+
+- Use an alias, not `vi.mock`, for these two: they are CommonJS, and a mocked CommonJS module reaches the code under test wrapped in an extra `default`.
+- Replace app modules with `vi.mock` when a test needs other data (`tests/app-layout-menu.test.tsx` swaps `NAV_ITEMS` for a menu with sub-items).
+- Component tests run at 1280 × 800. Phone tests call `page.viewport(375, 800)` from `vitest/browser` and reset it after each test.
+
+### 12.3 Writing tests
+
+- Name tests after the behavior, prefixed with `Accio!` like core: `it("Accio! closes the phone menu when a sub-item is chosen")`.
+- Import app code through public APIs (`@/widgets/app-layout`, `@/pages/home`), as other slices do (2.4). Test behavior through the shell or page that uses it, not a slice's internal files.
+- Query by role and accessible name first. Scope queries to a region when a name appears twice (the menu and the breadcrumb both show `Home`). Use `data-slot` / `data-sidebar` attributes only for parts without a role (sidebar state, rail).
+- Add a test for every new route, menu entry, provider or shared rule, including its failure path. Check a new test fails when the behavior it guards is broken.
+- Do not test `@acciiio/ui` components themselves here; their tests live in `acciiio/core`.
+
+**Reason**: Role queries test what users and assistive technology see, and keep tests working when markup or classes change.
+
+---
+
+## 13. Security
+
+### 13.1 Response headers: `next.config.ts`
+
+Every response (pages, 404, static files) gets these headers from `headers()` in `next.config.ts`:
+
+| Header | Value | Stops |
+| --- | --- | --- |
+| `Content-Security-Policy` | `default-src 'self'`, scripts and styles from this site (inline allowed), images also `blob:`/`data:`, `object-src 'none'`, `base-uri 'self'`, `form-action 'self'`, `frame-ancestors 'none'`, `upgrade-insecure-requests` | Scripts, frames and form targets from other sites; the app inside another site's frame (clickjacking) |
+| `Strict-Transport-Security` | `max-age=63072000; includeSubDomains` | Plain HTTP after the first HTTPS visit |
+| `X-Content-Type-Options` | `nosniff` | Files run as a type they were not served as |
+| `Referrer-Policy` | `strict-origin-when-cross-origin` | Full URLs (with IDs and search terms) sent to other sites |
+| `Permissions-Policy` | `camera=(), microphone=(), geolocation=()` | Those browser features, for the app and anything it embeds |
+
+`poweredByHeader: false` removes `X-Powered-By: Next.js`.
+
+- The policy uses `'unsafe-inline'` for scripts and styles instead of nonces. Next.js puts inline scripts in every page, and a nonce makes every page render on request, which would end static rendering (5.6). `'unsafe-eval'` is added only in development, where React needs it.
+- A new outside origin (API, analytics, fonts, images) is added to the narrowest directive that needs it (`connect-src`, `img-src`, ...) in the same change, never by widening `default-src`. The end-to-end tests fail on any console error, so a blocked request shows up there.
+- `headers()` works with `next start` and hosts that run Next.js. A static export (`output: "export"`) ignores it; then the host sets the same headers (deferred decision: hosting).
+
+**Reason**: These are the defaults OWASP and the Next.js docs recommend, and they cost nothing while the app only loads its own files. Deciding them now means every later screen is built under them, instead of loosening a finished app.
+
+### 13.2 Dependencies
+
+- pnpm 12 does not install releases younger than one day (`minimumReleaseAge`). `@acciiio/*` is exempt, so a core release can be used right away.
+- `trustPolicy: no-downgrade` refuses a version published with weaker evidence than earlier ones, e.g. by hand with a token after earlier versions came from GitHub Actions with provenance. This is what guards the exempt `@acciiio` releases. `trustPolicyIgnoreAfter: 10080` checks only versions from the last 7 days, because some old backports (`semver@6.3.1`, `chokidar@4.0.3`) were published without provenance.
+- Never commit `file:`/`link:` overrides for `@acciiio` packages (README, "Unreleased core changes"). `tests/project.test.ts` fails if one is left in.
+- Run `pnpm audit` when adding or updating a dependency.
+
+### 13.3 Repository and CI
+
+- `main` takes changes only through pull requests, and only organization owners can merge (rulesets **Protect main** and **Owner merges only**). The `verify` job of the **Checks** workflow is a required check, accepted only from GitHub Actions. Merged branches are deleted automatically.
+- Workflows reference actions by full commit SHA with the version in a comment (`actions/checkout@<sha> # v7.0.1`). The repository setting refuses unpinned actions. Dependabot (`.github/dependabot.yml`) proposes updates weekly, a week after each release; read the action's release notes before merging one.
+- Workflows start with `permissions: contents: read`; a job that needs more asks for it itself. Checkout uses `persist-credentials: false`.
+- Secrets never go into the repository. `.env*` is ignored (except `.env.example`, which documents variable names without values), and GitHub secret scanning blocks pushes that contain known token formats.
+
+**Reason**: A tag can be moved to other code; a SHA cannot. Read-only defaults and owner-only merges keep one compromised workflow, dependency or account from reaching `main` or the npm packages.
+
+
+## 14. Genesis template and releases
+
+- Keep the public display name and description in `src/shared/config/project.json`. Import them through `@/shared/config` so the layout, sidebar, home page and tests use one source. Only the setup command changes the initial package name and README. This avoids replacing unrelated text or injecting user input into source files.
+- Use [GitHub releases](releases.md) for the template. Keep the app package private. Manual version selection lets maintainers group related changes. Release runs reuse the checks workflow and publish only the verified main commit in the upstream repository. Protect `v*` tags against updates and deletion so projects can refer to stable starting points.
+- Check npm daily with Dependabot. Group `@acciiio/*` updates so related releases arrive together. A seven-day cooldown applies to other routine updates. Keep Next.js and React updates separate for review and group compatible development tool updates. GitHub Actions keeps its weekly schedule. All updates need review.
+- Document manual upgrades in [migration guides](migrations/README.md) because new projects have independent Git histories.

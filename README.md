@@ -1,15 +1,47 @@
-# genesis
+# Genesis
 
-A Next.js starter for public sites and internal business apps. Shared components come from the `@acciiio` packages, built in `acciiio/core`.
+[![Checks](https://github.com/acciiio/genesis/actions/workflows/checks.yml/badge.svg?branch=main)](https://github.com/acciiio/genesis/actions/workflows/checks.yml)
+[![Release](https://img.shields.io/github/v/release/acciiio/genesis)](https://github.com/acciiio/genesis/releases)
+[![MIT](https://img.shields.io/badge/license-MIT-2563eb)](LICENSE)
+[![Node.js](https://img.shields.io/badge/Node.js-26-43853d)](.nvmrc)
+[![pnpm](https://img.shields.io/badge/pnpm-12.29.0-f59e0b)](package.json)
 
-Node 26 · pnpm 12.29.0 · Next.js 16 (App Router) · React 19 · Tailwind CSS v4 · Feature-Sliced Design
+A Next.js starter for public sites and internal apps. Start with a responsive sidebar, breadcrumbs and a home page. Add your first screen using the same structure and checks.
+
+**[Use this template](https://github.com/acciiio/genesis/generate)** · [Releases](https://github.com/acciiio/genesis/releases) · [Migration guides](docs/migrations/README.md)
+
+![Genesis home page with its collapsible navigation and breadcrumb](docs/preview.png)
+
+## What's included
+
+- Next.js 16 App Router, React 19, TypeScript and Tailwind CSS v4
+- Feature-Sliced Design with Steiger, Biome and typed routes
+- Shared components from [acciiio/core](https://github.com/acciiio/core) with theme, tooltips, modals and toasts
+- Security headers, opt-in indexing, Chromium component tests and production browser tests
+
+## Start a project
+
+Create a repository from the template and clone it. Use Node 26 and pnpm 12.29.0. In the new project, run
 
 ```sh
-pnpm install
+pnpm install --frozen-lockfile
+pnpm setup:project
 pnpm dev
 ```
 
-Open http://localhost:3000. Pages are not indexed by search engines unless a page opts in (conventions 5.6).
+Open [localhost:3000](http://localhost:3000). To contribute to Genesis itself, skip setup and follow [CONTRIBUTING.md](CONTRIBUTING.md).
+
+### Project setup
+
+Enter a lowercase package name, display name and short description. You can also provide all three at once.
+
+```sh
+pnpm setup:project my-admin "My Admin" "Internal administration dashboard"
+```
+
+Run setup once before editing this README. It updates the private package manifest, README introduction and [project identity](src/shared/config/project.json). The page metadata, sidebar, greeting and tests read the same identity. For later edits, update the identity file directly. Configure your new repository's branch protections and private reporting contact separately.
+
+**Use this template** copies the default branch. For an exact version, start from a release archive. [Release instructions](docs/releases.md) cover version selection and publishing.
 
 ## Scripts
 
@@ -20,21 +52,51 @@ Open http://localhost:3000. Pages are not indexed by search engines unless a pag
 | `pnpm start` | Serve the production build |
 | `pnpm lint` | Biome, then Steiger (FSD rules) on `src` |
 | `pnpm lint:fix` | Biome fixes: formatting, import order, class order |
+| `pnpm typecheck` | Generate Next.js route types, then check app, scripts, tests and config |
+| `pnpm test` | Repository rules (Node) and component tests (headless Chromium) |
+| `pnpm test:watch` | The same, rerun on change |
+| `pnpm test:coverage` | The same, with 100% coverage required for `src`; report in `coverage/index.html` |
+| `pnpm test:e2e` | Production build, then Playwright tests against `next start` on port 3918 |
 
-`pnpm lint` and `pnpm build` must pass before every commit.
+After `pnpm install`, install the test browser once: `pnpm exec playwright install chromium --only-shell` (add `--with-deps` on Linux CI). Test rules are in conventions section 12.
 
-## Structure
+The **Checks** workflow runs lint, type check, coverage and end-to-end tests on every pull request and push to `main`. All of them must pass before merging.
+
+## Branches in Genesis and new repositories
+
+In Genesis, `main` accepts changes only through pull requests, and only an organization owner can merge them (rulesets **Protect main** and **Owner merges only**). The `verify` job of the Checks workflow must pass before merging. Work on a branch and open a pull request; GitHub deletes the branch after the merge.
+
+These settings are repository-specific. Configure them separately when you create an app.
+
+## Security
+
+- `next.config.ts` sends a Content Security Policy and other security headers on every response. Add an outside origin (API, analytics) to the matching CSP directive in the same change.
+- Workflows pin actions to commit SHAs; Genesis refuses unpinned actions, and Dependabot proposes updates.
+- pnpm refuses dependency versions whose publishing evidence got weaker (`trustPolicy: no-downgrade`).
+- Keep secrets in `.env*` files, which are ignored. Commit only an `.env.example` without values.
+
+Details and reasons: conventions section 13.
+
+## Architecture
 
 ```
 app/                     # Next.js routes only; each file re-exports a page or widget
 pages/README.md          # keeps Next.js from routing src/pages (do not delete)
+scripts/setup-project.ts   # one-time setup in a fresh copy
 src/
+  shared/config/         # project display name and description
   app/                   # FSD app layer: providers, global CSS
   pages/                 # home, not-found
   widgets/app-layout/    # shell: sidebar, header, menu items
+tests/                   # Vitest: repository rules (*.test.ts) and component tests (*.test.tsx)
+e2e/                     # Playwright tests against the production build
 docs/                    # conventions and progress
 patches/                 # Steiger plugin fix (see progress, known issues)
 ```
+
+## Updating
+
+Existing apps can apply [migration guides](docs/migrations/README.md) selectively. Template changes never update an existing app automatically. Dependabot checks npm daily, groups core updates and waits seven days for other routine releases. Review each pull request before merging.
 
 ## Shared packages
 
@@ -73,3 +135,11 @@ With `core` and `genesis` in the same parent folder:
 - [`docs/progress.md`](docs/progress.md): stack, completed steps, open items and next steps.
 
 When a change makes a document wrong, fix the document in the same change.
+
+## Contributing and security
+
+Read [CONTRIBUTING.md](CONTRIBUTING.md) before proposing a change. Use the [private reporting process](SECURITY.md) for vulnerabilities.
+
+## License
+
+[MIT](LICENSE). Copyright (c) 2026 acciiio. Keep the copyright and permission notice with copies of this starter.

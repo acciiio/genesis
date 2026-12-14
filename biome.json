@@ -65,7 +65,7 @@
   },
   "overrides": [
     {
-      "includes": ["*.config.ts", "*.config.mjs", "app/**"],
+      "includes": ["*.config.ts", "*.config.mjs", "app/**", "tests/mocks/**"],
       "linter": {
         "rules": {
           "style": { "noDefaultExport": "off" }

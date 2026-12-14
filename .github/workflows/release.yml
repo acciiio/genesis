@@ -1,0 +1,68 @@
+name: Release
+
+on:
+  workflow_dispatch:
+    inputs:
+      bump:
+        description: Version increment (choose minor for the first v0.1.0)
+        required: true
+        type: choice
+        options:
+          - patch
+          - minor
+          - major
+
+permissions:
+  contents: read
+
+concurrency:
+  group: genesis-release
+  cancel-in-progress: false
+
+jobs:
+  checks:
+    if: github.repository == 'acciiio/genesis' && github.ref == 'refs/heads/main'
+    uses: ./.github/workflows/checks.yml
+
+  release:
+    needs: checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - name: Tag the verified commit and publish release notes
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BUMP: ${{ inputs.bump }}
+        run: |
+          set -euo pipefail
+          repo="repos/$GITHUB_REPOSITORY"
+          head=$(gh api "$repo/commits/main" --jq '.sha')
+          if [[ "$head" != "$GITHUB_SHA" ]]; then
+            echo "::error::main moved during verification. Run Release on the latest commit."
+            exit 1
+          fi
+
+          tags=$(gh api --paginate "$repo/tags?per_page=100" --jq '.[] | [.name, .commit.sha] | @tsv')
+          latest=$(awk '$1 ~ /^v[0-9]+\.[0-9]+\.[0-9]+$/ {print $1}' <<< "$tags" | sort -Vr | sed -n '1p')
+          if [[ -z "$latest" && "$BUMP" != minor ]]; then
+            echo "::error::Choose minor to publish the first release at v0.1.0."
+            exit 1
+          fi
+          if awk -v sha="$GITHUB_SHA" '$1 ~ /^v[0-9]+\.[0-9]+\.[0-9]+$/ && $2 == sha {found=1} END {exit !found}' <<< "$tags"; then
+            echo "::error::A release tag already points to this commit."
+            exit 1
+          fi
+
+          latest=${latest:-v0.0.0}
+          IFS=. read -r major minor patch <<< "${latest#v}"
+          case "$BUMP" in
+            patch) tag="v$major.$minor.$((patch + 1))" ;;
+            minor) tag="v$major.$((minor + 1)).0" ;;
+            major) tag="v$((major + 1)).0.0" ;;
+            *) echo "::error::Unknown version increment."; exit 1 ;;
+          esac
+          gh release create "$tag" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+            --title "Genesis $tag" --generate-notes

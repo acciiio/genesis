@@ -1,0 +1,33 @@
+name: Bug report
+description: Report a reproducible problem in the starter.
+title: "[Bug] "
+body:
+  - type: markdown
+    attributes:
+      value: "Remove credentials and personal data. Report vulnerabilities privately through the Security tab."
+  - type: input
+    id: version
+    attributes:
+      label: Genesis tag or commit
+      placeholder: v0.1.0
+    validations:
+      required: true
+  - type: textarea
+    id: environment
+    attributes:
+      label: Environment
+      description: OS, Node, pnpm and browser versions
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce from a fresh copy
+    validations:
+      required: true
+  - type: textarea
+    id: result
+    attributes:
+      label: Expected and actual results
+    validations:
+      required: true
