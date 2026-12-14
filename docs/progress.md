@@ -111,7 +111,7 @@ Ground rules for how we work:
 
 54. **Clean checkout type checks**. Reproduced the nullable pathname error in PR #1. Running `next typegen` before TypeScript creates Next.js compatibility types on a fresh checkout.
 
-55. **Template setup**. Added the MIT license, project identity, one-time setup command and a production preview. The app and its tests use the same public name and description. The GitHub repository is a template with a description, topics, private vulnerability reporting and protection against updating or deleting `v*` tags.
+55. **Template setup**. Added the MIT license, project identity and one-time setup command. Removed the README badges and preview image during cleanup. The app and its tests use the same public name and description. The GitHub repository is a template with a description, topics, private vulnerability reporting and protection against updating or deleting `v*` tags.
 
 56. **Release preparation**. Added a manual GitHub Release workflow with reusable checks, Dependabot groups for npm, issue and pull request templates, contribution and security policies, and upgrade instructions. After merging, dispatch Release on main with a minor increment for v0.1.0. See [the runbook](releases.md). Verified both Genesis and a renamed copy with a frozen install, lint, type checks, 39 Vitest tests, the production build and 10 Playwright tests. The shared configuration uses a JSON import attribute so Node can load it during browser test discovery.
 

@@ -1,16 +1,8 @@
 # Genesis
 
-[![Checks](https://github.com/acciiio/genesis/actions/workflows/checks.yml/badge.svg?branch=main)](https://github.com/acciiio/genesis/actions/workflows/checks.yml)
-[![Release](https://img.shields.io/github/v/release/acciiio/genesis)](https://github.com/acciiio/genesis/releases)
-[![MIT](https://img.shields.io/badge/license-MIT-2563eb)](LICENSE)
-[![Node.js](https://img.shields.io/badge/Node.js-26-43853d)](.nvmrc)
-[![pnpm](https://img.shields.io/badge/pnpm-12.29.0-f59e0b)](package.json)
-
 A Next.js starter for public sites and internal apps. Start with a responsive sidebar, breadcrumbs and a home page. Add your first screen using the same structure and checks.
 
 **[Use this template](https://github.com/acciiio/genesis/generate)** · [Releases](https://github.com/acciiio/genesis/releases) · [Migration guides](docs/migrations/README.md)
-
-![Genesis home page with its collapsible navigation and breadcrumb](docs/preview.png)
 
 ## What's included
 
