@@ -1,5 +1,5 @@
 import { ModalButton, ModalLayout, openModal } from "@acciiio/ui/modal";
-import { toast } from "@acciiio/ui/sonner";
+import { toast } from "@acciiio/ui/toast";
 import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { createContext, useContext } from "react";
@@ -16,23 +16,23 @@ it("Accio! renders the app inside the providers", () => {
   expect(screen.getByText("App content")).toBeTruthy();
 });
 
-it("Accio! shows toast() calls in the app toaster at the top center", async () => {
+it("Accio! shows toast.add() calls in the app toaster at the top center", async () => {
   render(
     <Providers>
       <p>App content</p>
     </Providers>,
   );
   act(() => {
-    toast.success("Saved", { description: "Order ORD-1" });
+    toast.add({ type: "success", title:"Saved", description: "Order ORD-1" });
   });
   expect(await screen.findByText("Saved")).toBeTruthy();
   expect(screen.getByText("Order ORD-1")).toBeTruthy();
-  const toaster = document.querySelector<HTMLElement>("[data-sonner-toaster]");
-  expect(toaster?.dataset.yPosition).toBe("top");
-  expect(toaster?.dataset.xPosition).toBe("center");
+  const toaster = screen.getByText("Saved").closest('[data-slot="toast-viewport"]');
+  expect(toaster?.getAttribute("data-position")).toBe("top-center");
   act(() => {
-    toast.dismiss();
+    toast.close();
   });
+  await waitFor(() => expect(screen.queryByText("Saved")).toBeNull());
 });
 
 const SessionContext = createContext("none");
