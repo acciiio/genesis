@@ -1,0 +1,16 @@
+diff --git a/dist/index.js b/dist/index.js
+--- a/dist/index.js
++++ b/dist/index.js
+@@ -4,3 +4,3 @@
+ import { existsSync, statSync, readFileSync } from 'fs';
+-import { parse } from 'tsconfck';
++import { getTsconfig } from 'get-tsconfig';
+ import { isBuiltin } from 'module';
+@@ -11,2 +11,7 @@
++const parse = (path) => {
++  const result = getTsconfig(path);
++  return { tsconfig: result?.config ?? {}, tsconfigFile: result?.path };
++};
++
+ // ../toolkit/dist/index.js
+ function findAllRecursively(folder, predicate) {

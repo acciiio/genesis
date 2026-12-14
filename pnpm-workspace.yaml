@@ -1,0 +1,15 @@
+# Our own packages, published through trusted publishing; install new releases without the default delay.
+minimumReleaseAgeExclude:
+  - "@acciiio/*"
+
+# Remove this workaround when the Steiger plugin replaces tsconfck.
+overrides:
+  "@feature-sliced/steiger-plugin@0.8.2>tsconfck": "-"
+
+packageExtensions:
+  "@feature-sliced/steiger-plugin@0.8.2":
+    dependencies:
+      get-tsconfig: 4.14.7
+
+patchedDependencies:
+  "@feature-sliced/steiger-plugin@0.8.2": patches/steiger-plugin-0.8.2.patch
