@@ -7,6 +7,10 @@ A project created from the template has its own history. Record the Genesis tag 
 3. For compatible shared package updates, run `pnpm up "@acciiio/*"`. Review changed version ranges and the lockfile. Run `pnpm audit` after updating dependencies.
 4. Run lint, type checking, coverage and the production browser tests. Record the new baseline after review.
 
+## After v0.1.0
+
+[Move to Core UI 0.3.0](core-ui-0.3.md) covers the Sonner migration, removal of the temporary toast patch, app checks and rollback.
+
 ## v0.1.0
 
 First tagged baseline. New projects can start from the template. For an earlier untagged checkout, run `next typegen` before `tsc -p tsconfig.test.json` and move app branding into `src/shared/config/project.json`. Reserve `pnpm setup:project` for fresh copies.

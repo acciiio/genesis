@@ -146,6 +146,17 @@ test.describe("not found", () => {
     for (const content of robots) expect(content).toMatch(/noindex/);
   });
 
+  test("Accio! keeps the recovery link visible on a narrow screen", async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 568 });
+    await page.goto("/does-not-exist");
+    const main = page.getByRole("main");
+    await expect(main.getByRole("heading", { name: "Page not found" })).toBeInViewport();
+    const home = main.getByRole("link", { name: "Back to home" });
+    await expect(home).toBeInViewport({ ratio: 1 });
+    await expect(home).toHaveAttribute("href", "/");
+    expect(await main.evaluate((element) => element.scrollWidth <= element.clientWidth)).toBe(true);
+  });
+
   test("Accio! links back home into the shell", async ({ page }) => {
     await page.goto("/does-not-exist");
     // Watch after loading: the browser logs the 404 response itself as a console error.

@@ -1,7 +1,8 @@
-import { describe, expect, it } from "vitest";
+import { assert, describe, expect, it } from "vitest";
 
 import { NAV_ITEMS } from "@/widgets/app-layout/config/nav-items";
 
+import manifest from "../package.json" with { type: "json" };
 import { readdirSync, readFileSync } from "node:fs";
 import { builtinModules } from "node:module";
 import { join, sep } from "node:path";
@@ -53,8 +54,8 @@ describe("routes", () => {
     const reExport = /^export \{ (\w+) as default \} from "@\/(pages|widgets)\/([a-z0-9-]+)";$/;
     for (const path of ROUTE_FILES.filter((file) => file !== "app/layout.tsx")) {
       const match = read(path).trim().match(reExport);
-      expect(match, path).not.toBeNull();
-      const [, name, layer, slice] = match ?? [];
+      assert.isNotNull(match, path);
+      const [, name, layer, slice] = match;
       const publicApi = `src/${layer}/${slice}/index.ts`;
       expect(read(publicApi), `${path} → ${publicApi}`).toMatch(
         new RegExp(`export \\{[^}]*\\b${name}\\b[^}]*\\} from`),
@@ -72,11 +73,6 @@ describe("routes", () => {
 });
 
 describe("dependencies", () => {
-  const manifest = JSON.parse(read("package.json")) as {
-    dependencies: Record<string, string>;
-    devDependencies: Record<string, string>;
-  };
-
   const importedPackages = () => {
     const specifiers = [...listFiles("app"), ...listFiles("src")].flatMap((path) =>
       [...read(path).matchAll(/(?:from|import)\s+"([^"]+)"/g)].map((match) => match[1]),
@@ -88,12 +84,12 @@ describe("dependencies", () => {
         return specifier.startsWith("@") ? parts.slice(0, 2).join("/") : parts[0];
       })
       .filter((name) => !builtinModules.includes(name) && !name.startsWith("node:"));
-    return [...new Set(packages)].sort();
+    return [...new Set(packages)];
   };
+  const imported = importedPackages();
 
   it("Accio! declares every package the app imports (conventions 2.6)", () => {
     const declared = { ...manifest.devDependencies, ...manifest.dependencies };
-    const imported = importedPackages();
     expect(imported).toContain("@acciiio/ui");
     for (const name of imported) {
       expect(declared, name).toHaveProperty([name]);
@@ -102,7 +98,7 @@ describe("dependencies", () => {
 
   it("Accio! keeps packages the browser loads in dependencies", () => {
     const tooling = new Set(["tailwindcss", "shadcn"]);
-    for (const name of importedPackages().filter((pkg) => !tooling.has(pkg))) {
+    for (const name of imported.filter((pkg) => !tooling.has(pkg))) {
       expect(manifest.dependencies, name).toHaveProperty([name]);
     }
   });
@@ -115,11 +111,13 @@ describe("dependencies", () => {
     expect(manifest.dependencies["@acciiio/ui"]).toMatch(/^\^\d+\.\d+\.\d+$/);
   });
 
+  it("Accio! uses the published Core UI without the temporary toast patch", () => {
+    expect(read("pnpm-workspace.yaml")).not.toMatch(/^\s*["']?@acciiio\/ui@[^\s"']+["']?\s*:/m);
+    expect(read("pnpm-lock.yaml")).not.toMatch(/@acciiio\/ui@[^\s]*patch_hash=/);
+  });
+
   it("Accio! pins pnpm to the version in packageManager", () => {
-    const { packageManager, devEngines } = JSON.parse(read("package.json")) as {
-      packageManager: string;
-      devEngines: { packageManager: { name: string; version: string } };
-    };
+    const { packageManager, devEngines } = manifest;
     expect(packageManager).toBe(
       `${devEngines.packageManager.name}@${devEngines.packageManager.version}`,
     );

@@ -1,7 +1,7 @@
 "use client";
 
 import { ModalHost } from "@acciiio/ui/modal";
-import { Toaster } from "@acciiio/ui/sonner";
+import { Toaster } from "@acciiio/ui/toast";
 import { TooltipProvider } from "@acciiio/ui/tooltip";
 import type { ReactNode } from "react";
 
@@ -14,7 +14,6 @@ export const Providers = ({ children }: ProvidersProps) => {
     <TooltipProvider>
       {children}
       <ModalHost />
-      {/* App-wide toast defaults; each toast() call can override them (conventions 11.1). */}
       <Toaster position="top-center" />
     </TooltipProvider>
   );

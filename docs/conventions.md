@@ -537,7 +537,7 @@ When a screen needs a UI element, check for a shadcn/ui component (or block) fir
 
 ### 7.4 Buttons
 
-Use shadcn `Button` (`@acciiio/ui/button`) as is.
+Use the shared `Button` from `@acciiio/ui/button`.
 
 | Prop | Use |
 | --- | --- |
@@ -547,8 +547,8 @@ Use shadcn `Button` (`@acciiio/ui/button`) as is.
 
 - **Icon + text**: put `data-icon="inline-start"` (or `"inline-end"`) on the icon; the button trims the padding on that side.
 - **Icon only**: an `icon*` size and `aria-label`; add a `Tooltip` when the icon alone is not obvious.
-- **Loading**: `disabled` + `aria-busy` + `<Spinner data-icon="inline-start" />`, so it cannot be pressed twice.
-- **Navigation**: a button that goes somewhere is a link: `render={<Link href="..." />}` with `nativeButton={false}` (or an `<a>`).
+- Use `loading` to disable the action, set `aria-busy` and show a spinner. Set `loadingText` when a different label helps explain the wait.
+- For navigation, use `<Link href="/" className={buttonVariants()}>Home</Link>` with `buttonVariants` from `@acciiio/ui/button`. This preserves the link role. See the [404 page](../src/pages/not-found/ui/not-found-page.tsx).
 - **Joined buttons** (segmented choice, paging, split button): shadcn `ButtonGroup` (`@acciiio/ui/button-group`) with `ButtonGroupText` and `ButtonGroupSeparator`; mark the current choice with `aria-pressed`.
 
 Every case with its code is on `/lab/button`.
@@ -587,6 +587,8 @@ The header breadcrumb is built from `NAV_ITEMS`: for `/order/new` it shows the e
 **Reason**: Next.js routes carry no title data, so the titles come from the one list the sidebar already uses instead of a second list that could drift.
 
 ### 8.4 Lab: `/lab`, one page slice
+
+Use the [Core Lab index](https://github.com/acciiio/core#explore-the-lab) to find the module for a screen. The paths in this section belong to Core.
 
 This section and all `/lab` examples refer to `acciiio/core/apps/lab`; paths below are relative to it. Run `pnpm dev` from the core root. This repository has no Lab routes, no `pages/lab` and no `devOnly`.
 
@@ -713,6 +715,8 @@ Name the handler after what it does (`handleSave`, `handleSearch`), following 3.
 
 ### 10.1 One component for every usage mode
 
+Match the height of `Input` and `Select` with `controlSize="sm"` for dense filters or `controlSize="lg"` for larger controls. Both support the default size.
+
 An input component is written once and must work in all three modes. Do not create separate "form" and "non-form" versions.
 
 | Mode | Usage |
@@ -819,6 +823,8 @@ interface MenuOption extends AutocompleteOption {
 - **Groups**: pass `{ label, options }[]` (`OptionGroup` from `@acciiio/utils/option-groups`) instead of a flat array to show headings with separators between groups. Searching filters inside each group and hides groups with no match, heading and separator included. `renderGroupLabel={(group) => ...}` draws the heading's content; extend `OptionGroup` to give groups extra fields (an icon, ...).
 - **Trigger content**: `renderValue={(option) => ...}` draws the selected option in the trigger (single selection; multiple selection uses `renderChip`).
 - **Typing**: extra fields on options and groups reach the render props typed when the data has a declared type (`MENU_GROUPS: MenuGroup[]`). A grouped list written inline without a type loses the option fields, so declare the types, as in the core Lab's `pages/lab/config/lab-custom-options.ts`.
+
+For remote results, pass the current page in `options` and keep off-page selections in `remote.selectedOptions`. The app owns requests, cancellation and retries. See the [Core example](https://github.com/acciiio/core/blob/main/apps/lab/src/pages/lab/ui/lab-example-remote.tsx).
 
 In multiple mode the trigger button fills the box behind the chips, because chips contain buttons and a button cannot contain a button; clicks on or between chips fall through to the trigger and open the list.
 
@@ -1001,44 +1007,43 @@ The text box shared by dates and times is `ParsedTextInput` (`@acciiio/ui/parsed
 
 **Reason**: Same rule as dates, so forms treat both alike. Separate hour and minute columns keep both lists short (24 and 12 items) and let either part be changed alone; typing covers the rest; a native `<input type="time">` looks and behaves differently per browser and follows the OS for AM/PM. 24-hour only, because AM/PM is slower to type and ambiguous around 12.
 
+### 10.15 Additional Core controls
+
+Choose a control by the value the app needs to submit. Import only the modules the screen uses.
+
+| Need | Component and subpath | Integration |
+| --- | --- | --- |
+| Formatted digits | `FormattedInput` from `formatted-input` | Display separators and submit digits. |
+| Tags | `TagInput` from `tag-input` | Use `formData.getAll(name)` for repeated entries. |
+| Text limit | `CountedTextarea` from `textarea` | Show the count and set a limit as needed. |
+| Nested choices | `TreeSelect` from `tree-select` | Give each node a unique string value and keep the array stable until the data changes. |
+| Files | `FileUpload` from `file-upload` | Read local files with `formData.getAll(name)`. The app uploads them and validates them on the server. |
+| Rich text | `RichTextEditor` from `rich-text-editor` | A named field submits JSON. Validate the document before storage or rendering. |
+
 ---
 
 ## 11. Feedback
 
-### 11.1 Toasts: `toast()` + one app-wide `Toaster`
+### 11.1 Toasts with Base UI
 
-Short notices that disappear on their own (saved, failed, in progress) use shadcn `sonner` (`@acciiio/ui/sonner`). The app mounts one `<Toaster />` in `app/entrypoint/providers.tsx`; any code shows a toast by calling `toast()`.
+Import the shared manager from `@acciiio/ui/toast`. Mount one `<Toaster position="top-center" />` in `src/app/entrypoint/providers.tsx`. Call the manager from client event handlers or client-side data code after the provider mounts.
 
 ```tsx
-import { toast } from "@acciiio/ui/sonner";
+import { toast } from "@acciiio/ui/toast";
 
-toast.success("Saved", { description: "Order ORD-2026-0142" });
-toast.error("Could not save", { duration: Infinity, closeButton: true });
-toast.promise(save(), { loading: "Saving…", success: "Saved", error: "Could not save" });
+toast.add({ type: "success", title: "Saved", description: "Order ORD-2026-0142" });
+const id = toast.add({ type: "loading", title: "Saving…" });
+toast.update(id, { type: "success", title: "Saved" });
+toast.close(id);
 ```
 
-- Import `toast` from `@acciiio/ui/sonner`, not from `sonner`, so the library is referenced in one place.
-- **Two levels of options.** App-wide defaults are `<Toaster />` props in `providers.tsx`; each `toast()` call can override them. The toast's own option wins.
+- The host accepts `position`, `limit`, `timeout` in milliseconds, `gap` and `expand`. It uses the app's theme tokens.
+- Set `timeout: 0` for a persistent toast. Loading notifications stay open until updated or closed. Keep a close control available for persistent messages.
+- Pass button children and a click handler via `actionProps`. Close a notification explicitly in the handler when appropriate. Calling `toast.close()` closes all notices in that manager.
+- Use `toast.promise(request, { loading, success, error })` to update one notification through an async operation. Handle the returned promise's rejection.
+- A separate `createToastManager()` and `<Toaster toastManager={manager} />` isolate previews from app notifications.
 
-| Option | `<Toaster />` (app-wide) | `toast()` (one toast) |
-| --- | --- | --- |
-| Position (`position`) | ✓ (app: `top-center`) | ✓ |
-| Time on screen (`duration`, ms; `Infinity` = until closed) | ✓ (default 4000) | ✓ |
-| Close button (`closeButton`) | ✓ | ✓ |
-| Colored background per type (`richColors`) | ✓ | ✓ |
-| Inverted colors (`invert`) | ✓ | ✓ |
-| Style (`className`, `classNames`, `style`, `unstyled`) | via `toastOptions` | ✓ |
-| Swipe to close (`dismissible`), action/cancel buttons (`action`, `cancel`) | | ✓ |
-| Always expanded (`expand`), max visible (`visibleToasts`), gap (`gap`), offset (`offset`) | ✓ | |
-
-- **Types**: `toast()`, `toast.success`, `.info`, `.warning`, `.error`, `.loading`, `.promise` (loading → success/error in one toast), `.custom((id) => <JSX />)` (any content, close it with `toast.dismiss(id)`).
-- **Updating and deduplicating**: passing an `id` updates that toast instead of adding one (progress, repeated notices). `toast.dismiss(id)` closes one, `toast.dismiss()` closes all.
-- **Styling**: sonner's CSS uses attribute selectors, so Tailwind classes in `className` / `classNames` need the `!` modifier to win (`border-l-4! border-l-primary!`). Colors still come from tokens (6.4).
-- A toast stops its timer while the pointer is over the toasts or the tab is hidden, so it is not missed.
-- A screen can mount its own `<Toaster id="..." />` and send toasts to it with `toasterId` (the Lab playground does this so its settings do not touch the app's toasts). Toasts without `toasterId` go to the app `Toaster`.
-- `theme` is not set: shadcn reads it from `next-themes`, which was removed because dark mode switching is not decided yet (6.7). Toast colors follow our tokens either way.
-
-**Reason**: A toast is called from event handlers and data code, not placed in JSX, so a function with one mounted `Toaster` is the simplest shape, and it is what shadcn ships. Defaults in one place keep the app consistent; per-call options cover the exceptions. Try every option on `/lab/toast`.
+Core UI 0.3.0 ships the toast manager and host together. For an older project, follow the [migration guide](migrations/core-ui-0.3.md).
 
 ### 11.2 Modals: `openModal()` + `ModalLayout` + `ModalButton`
 
@@ -1072,8 +1077,8 @@ if (result?.type === "saved") {
 
 | Piece | Role |
 | --- | --- |
-| `openModal(render, options?)` → `Promise<T \| undefined>` | Opens any content on top of open modals (they stack). `render` and `useModal<T>()` give `close(value)` and `dismiss()`. Resolves the `close` value, or `undefined` when dismissed (Esc, outside click, ✕, `DialogClose`, `dismiss()`). `{ role: "alertdialog" }` for questions (outside clicks do not close it). Callable from anywhere, like `toast()`. |
-| `ModalLayout` | The usual shape: `title`, `description` (top), `children` (content), `footer` (bottom), all any JSX. Props only for what Tailwind cannot do with one class: `position` (nine places like toasts, default `center`), `showCloseButton` (✕, default `true`), `fixed` (`both` (default), `header`, `footer`, `none`: which parts stay put while the content scrolls). Everything else is Tailwind: `className` for the modal (width: `sm:max-w-lg`), `classNames` for `header`, `title`, `description`, `body`, `footer`. |
+| `openModal(render, options?)` → `Promise<T \| undefined>` | Opens any content on top of open modals (they stack). `render` and `useModal<T>()` give `close(value)` and `dismiss()`. Resolves the `close` value, or `undefined` when dismissed (Esc, outside click, ✕, `DialogClose`, `dismiss()`). `{ role: "alertdialog" }` for questions (outside clicks do not close it). Callable from anywhere, like `toast.add()`. |
+| `ModalLayout` | Use `fullScreen` for all screens or `fullScreen="mobile"` for phones. The usual shape: `title`, `description` (top), `children` (content), `footer` (bottom), all any JSX. Props only for what Tailwind cannot do with one class: `position` (nine places, default `center`), `showCloseButton` (✕, default `true`), `fixed` (`both` (default), `header`, `footer`, `none`: which parts stay put while the content scrolls). Everything else is Tailwind: `className` for the modal (width: `sm:max-w-lg`), `classNames` for `header`, `title`, `description`, `body`, `footer`. |
 | `ModalButton` | A `Button` that closes its modal: with `value` → `close(value)`, without → dismiss. `onClick` is work to run first: meanwhile this button shows a spinner (`aria-busy`) and every button and dismissal is blocked; if it throws, the modal stays open (report the failure inside it). Any `Button` props (variant, size, className). |
 
 **Footer layouts** (Tailwind on `classNames.footer`; the default is right-aligned in a row, stacked full-width on phones)
@@ -1093,7 +1098,7 @@ if (result?.type === "saved") {
 | --- | --- |
 | Pass data in | Props of the content component (`<OrderForm order={order} />`) |
 | Get the input back | `close(values)` → `await openModal()` returns it, typed |
-| Send data from the modal | The content component calls the API itself; on success `close(result)`, on failure stay open and notify (`toast.error`). Or `ModalButton onClick` |
+| Send data from the modal | The content component calls the API itself; on success `close(result)`, on failure stay open and notify (`toast.add({ type: "error", title })`). Or `ModalButton onClick` |
 | Change the page after closing | Use the returned value after `await` |
 | Change the page while it is open | Pass a function (`onChange={setFilter}`); it reaches the page on every call |
 
@@ -1179,6 +1184,7 @@ Every response (pages, 404, static files) gets these headers from `headers()` in
 - pnpm 12 does not install releases younger than one day (`minimumReleaseAge`). `@acciiio/*` is exempt, so a core release can be used right away.
 - `trustPolicy: no-downgrade` refuses a version published with weaker evidence than earlier ones, e.g. by hand with a token after earlier versions came from GitHub Actions with provenance. This is what guards the exempt `@acciiio` releases. `trustPolicyIgnoreAfter: 10080` checks only versions from the last 7 days, because some old backports (`semver@6.3.1`, `chokidar@4.0.3`) were published without provenance.
 - Never commit `file:`/`link:` overrides for `@acciiio` packages (README, "Unreleased core changes"). `tests/project.test.ts` fails if one is left in.
+- Keep the published UI package free of local patches. Test the app provider with the same toast manager that consumers install from npm.
 - Run `pnpm audit` when adding or updating a dependency.
 
 ### 13.3 Repository and CI
