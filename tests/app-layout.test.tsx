@@ -1,7 +1,7 @@
-import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { usePathname } from "next/navigation";
-import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { beforeEach, expect, it, onTestFinished, vi } from "vitest";
 import { page } from "vitest/browser";
 
 import { Providers } from "@/app/entrypoint/providers";
@@ -33,10 +33,6 @@ const getHeaderTrigger = () => {
 
 beforeEach(() => {
   vi.mocked(usePathname).mockReturnValue("/");
-});
-
-afterEach(async () => {
-  await page.viewport(1280, 800);
 });
 
 it("Accio! renders the page inside the shell with the brand linking home", () => {
@@ -88,9 +84,7 @@ it("Accio! collapses to icons with the trigger and the shortcut and stores the s
     expect(document.querySelector('[data-slot="tooltip-content"]')?.textContent).toBe("Home"),
   );
 
-  act(() => {
-    fireEvent.keyDown(window, { key: "b", ctrlKey: true });
-  });
+  fireEvent.keyDown(window, { key: "b", ctrlKey: true });
   expect(sidebar?.dataset.state).toBe("expanded");
   expect(document.cookie).toContain("sidebar_state=true");
 
@@ -103,6 +97,7 @@ it("Accio! collapses to icons with the trigger and the shortcut and stores the s
 
 it("Accio! opens the menu as a sheet on phones and closes it once a link is chosen", async () => {
   await page.viewport(375, 800);
+  onTestFinished(() => page.viewport(1280, 800));
   const user = userEvent.setup();
   renderShell();
   await waitFor(() => expect(getSidebar()?.dataset.state).toBeUndefined());

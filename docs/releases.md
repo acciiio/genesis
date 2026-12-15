@@ -5,7 +5,7 @@ The Git tag is the version of the starter. The root package stays private at `0.
 ## Publish from main
 
 1. Merge the reviewed pull request after `verify` passes. Check the [main workflow](https://github.com/acciiio/genesis/actions/workflows/checks.yml).
-2. Open [Release](https://github.com/acciiio/genesis/actions/workflows/release.yml), select **Run workflow** on `main`, choose the increment and run it once. Choose **minor** for the first release, `v0.1.0`.
+2. Open [Release](https://github.com/acciiio/genesis/actions/workflows/release.yml), select **Run workflow** on `main`, choose the increment and run it once. For the [Core UI migration](migrations/core-ui-0.3.md), choose **minor** because consumers may need to change their toast imports.
 3. The workflow reruns Checks on the selected commit. Only the publish job has write access. It checks that main still points to that commit and that no stable version tag already points to it.
 4. Verify the tag, source archive and generated notes on the [Releases page](https://github.com/acciiio/genesis/releases). Link any relevant [migration guide](migrations/README.md).
 

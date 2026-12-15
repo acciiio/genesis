@@ -1,5 +1,5 @@
 import { cleanup, configure } from "@testing-library/react";
-import { afterEach, vi } from "vitest";
+import { afterEach } from "vitest";
 
 configure({ asyncUtilTimeout: 3000 });
 
@@ -13,8 +13,6 @@ document.addEventListener("click", (event) => {
 
 afterEach(() => {
   cleanup();
-  vi.restoreAllMocks();
-  vi.unstubAllGlobals();
   // The sidebar remembers its state in a cookie; start every test from a clean document.
   // biome-ignore lint/suspicious/noDocumentCookie: clearing the cookie the sidebar writes
   document.cookie = "sidebar_state=; max-age=0; path=/";

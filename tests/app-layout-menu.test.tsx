@@ -1,7 +1,7 @@
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { usePathname } from "next/navigation";
-import { afterEach, expect, it, vi } from "vitest";
+import { expect, it, onTestFinished, vi } from "vitest";
 import { page } from "vitest/browser";
 
 import { Providers } from "@/app/entrypoint/providers";
@@ -30,7 +30,7 @@ vi.mock("@/widgets/app-layout/config/nav-items", async () => {
 
 const renderShellAt = (pathname: string) => {
   vi.mocked(usePathname).mockReturnValue(pathname);
-  return render(
+  render(
     <Providers>
       <AppLayout>
         <p>Page content</p>
@@ -51,10 +51,6 @@ const getCrumbs = () => {
     .queryAllByRole("listitem")
     .map((item) => item.textContent);
 };
-
-afterEach(async () => {
-  await page.viewport(1280, 800);
-});
 
 it("Accio! lists parents as links and the current sub-item as the page", () => {
   renderShellAt("/order/new");
@@ -100,6 +96,7 @@ it("Accio! never adds the home entry as a parent of other pages", () => {
 
 it("Accio! closes the phone menu when a sub-item is chosen", async () => {
   await page.viewport(375, 800);
+  onTestFinished(() => page.viewport(1280, 800));
   const user = userEvent.setup();
   renderShellAt("/");
   await waitFor(() =>

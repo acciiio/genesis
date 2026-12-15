@@ -2,7 +2,7 @@
 
 > Update this file at the end of each step so work can be resumed from any machine or session.
 
-Last updated: 2026-12-15 (step 57, Base UI toast migration)
+Last updated: 2026-12-15 (step 59, dead code review)
 
 ## Goal
 
@@ -31,7 +31,7 @@ Ground rules for how we work:
 | Architecture | Feature-Sliced Design (pure, v2.1) | steiger 0.10.0 + plugin 0.8.2 | Explicit placement rules, enforced by linter |
 | Router | Next.js App Router (`typedRoutes`) | (Next.js) | Folder routes in the root `app/`, re-exporting FSD pages; typed `href` |
 | Styling | Tailwind CSS v4 | 4.3.5 | Fast for business UIs, fits FSD, CSS-first tokens |
-| Shared packages | `@acciiio/ui`, `@acciiio/hooks`, `@acciiio/utils` (npm, from `acciiio/core`) | 0.1.2, 0.1.1, 0.2.0 | Components, hooks and utilities reused across apps, tested in core; the app imports `@acciiio/ui` directly |
+| Shared packages | `@acciiio/ui`, `@acciiio/hooks`, `@acciiio/utils` (npm, from `acciiio/core`) | 0.3.0, 0.1.3, 0.2.0 | Components, hooks and utilities reused across apps, tested in core; the app imports `@acciiio/ui` directly |
 | UI components | shadcn/ui on Base UI, preset `base-vega` (in `@acciiio/ui`) | CLI 4.24.1, Base UI 1.9.0 | Owned code, Tailwind + semantic tokens; Vega ≈ previous `new-york` |
 | Forms | React Hook Form + `@hookform/resolvers` | not installed (add with the first form) | Most used, most material, used before |
 | Schema | Zod | not installed (add with the first form or search params) | De facto standard; forms and router `validateSearch` |
@@ -113,9 +113,15 @@ Ground rules for how we work:
 
 55. **Template setup**. Added the MIT license, project identity and one-time setup command. Removed the README badges and preview image during cleanup. The app and its tests use the same public name and description. The GitHub repository is a template with a description, topics, private vulnerability reporting and protection against updating or deleting `v*` tags.
 
-56. **Release preparation**. Added a manual GitHub Release workflow with reusable checks, Dependabot groups for npm, issue and pull request templates, contribution and security policies, and upgrade instructions. After merging, dispatch Release on main with a minor increment for v0.1.0. See [the runbook](releases.md). Verified both Genesis and a renamed copy with a frozen install, lint, type checks, 39 Vitest tests, the production build and 10 Playwright tests. The shared configuration uses a JSON import attribute so Node can load it during browser test discovery.
+56. **Release preparation**. Added a manual GitHub Release workflow with reusable checks, Dependabot groups for npm, issue and pull request templates, contribution and security policies, and upgrade instructions. Published [Genesis v0.1.0](https://github.com/acciiio/genesis/releases/tag/v0.1.0) from main. See [the runbook](releases.md). Verified both Genesis and a renamed copy with a frozen install, lint, type checks, 39 Vitest tests, the production build and 10 Playwright tests. The shared configuration uses a JSON import attribute so Node can load it during browser test discovery.
 
-57. **Base UI toast migration**. Switched the app provider and its browser tests to `@acciiio/ui/toast`. The published UI 0.1.2 needs the version-specific pnpm patch in `patches/` until the next Core release. See the README for removal steps. The lockfile still installs Core from npm.
+57. **Base UI toast migration**. Switched the provider and browser tests to `@acciiio/ui/toast`. A temporary patch supplied the missing subpath for UI 0.1.2.
+
+58. **Published Core components**. Installed UI 0.3.0, Hooks 0.1.3 and Utils 0.2.0 from npm. Removed the UI patch and Sonner override. Kept the Steiger workaround. The standalone 404 uses Core Result with a Next.js link styled by `buttonVariants()` to preserve link semantics. See the [migration guide](migrations/core-ui-0.3.md).
+
+Verified the starter and a fresh copy renamed with `pnpm setup:project`. Both passed lint, type checking, 41 Vitest tests with 100% coverage of `src`, the production build and 11 Playwright tests. A frozen install succeeded without a local Core checkout. The dependency audit reported no known vulnerabilities.
+
+59. **Dead code review**. Removed unused test initializers and teardown calls. Only tests that resize the browser reset it. Dependency checks share a single source scan. Verified that Steiger loads its config and plugin. TypeScript and Knip found no unused application modules or dependencies after accounting for that entry point. Lint, type checks, 41 Vitest tests with full `src` coverage, the production build and 11 Playwright tests passed.
 
 ## Current structure
 
@@ -140,18 +146,17 @@ acciiio/core (separate repository, published to npm)
 ## How to resume on another machine
 
 1. Install Node 26 via fnm (or another manager that reads `.nvmrc`) and enable pnpm 12.29.0 for Node 26.
-2. `git clone` → `pnpm install`. The `@acciiio` packages come from npm. Update them with `pnpm up "@acciiio/*"`. Run `pnpm dev` in `acciiio/core` for Lab. To try unreleased core changes, follow "Unreleased core changes" in [`README.md`](../README.md).
+2. `git clone` → `pnpm install`. The `@acciiio` packages come from npm. Use `pnpm up "@acciiio/*"` for compatible updates. For older UI versions, follow the [migration guide](migrations/core-ui-0.3.md). Run `pnpm dev` in `acciiio/core` for Lab. To try unreleased core changes, follow "Unreleased core changes" in [`README.md`](../README.md).
 3. Install the test browser with `pnpm exec playwright install chromium --only-shell`. Check: `pnpm lint`, `pnpm typecheck`, `pnpm test:coverage`, `pnpm test:e2e` and `pnpm build` pass; `pnpm dev` serves the app.
 4. In VS Code, install the recommended Biome extension (`.vscode/extensions.json`).
 5. Start a new agent session and point it at this file and [`conventions.md`](conventions.md).
 
 ## Open items
 
-- `Input` has one size (h-9). Decide whether a small size is needed (filters, tables) when such a screen appears.
 - The `Autocomplete` ✕ on touch devices (`pointer: coarse`) was checked only in the generated CSS. Try it on a phone or tablet.
 - Korean IME Enter was verified with a simulated `isComposing` keydown, not with a real Korean keyboard. Try it by hand on `/lab/input` in the core Lab.
 - Date and time inputs: the calendar / time picker button is a Tab stop after each box (two in a range), so a form with many dates or times costs extra Tabs. Options: keep it, or take it out of the Tab order and open the calendar with a key (e.g. Alt+↓). Decide when a date-heavy screen appears.
-- The 404 page is unstyled and renders outside the shell. Recommended: render it inside the shell. Postponed by the user.
+- The styled 404 page stays outside the shell. Moving it inside the shell remains deferred.
 - The sidebar uses the first letter of the project name. Replace it with the real logo when available.
 - Sidebar open/closed state is written to a cookie by shadcn but never read back (`defaultOpen` is not wired). With Next.js the layout can now read the cookie on the server. Recommended: wire it up so the state survives a reload. Postponed by the user.
 
@@ -159,7 +164,7 @@ acciiio/core (separate repository, published to npm)
 
 | Decision | Decide when | Context |
 | --- | --- | --- |
-| Formatted inputs (phone, business number) | When the user resumes it (postponed by the user) | Planned: format functions in `shared/lib` (reused for display), one input that takes a format function, value = digits only |
+| Phone and business number formats | First screen that needs them | Use Core `FormattedInput` with a project-specific formatter. |
 | Switches that save immediately: disabled while saving, roll back and notify on failure, optimistic or wait-for-response | Data fetching step | TanStack Query mutations; conventions 10.12 |
 | Optional text fields: keep `""` or convert to `undefined`/`null` | Data fetching step (API shape) | Forms keep `""`; conversion belongs where data is sent |
 | Data table: shadcn `table` + TanStack Table, or a grid library | When list screens are built (postponed by the user; a grid library may be used) | Sorting, paging, row selection; the inputs become its filters |
@@ -187,4 +192,4 @@ acciiio/core (separate repository, published to npm)
 
 1. **Data fetching** (next when the user resumes it): server components vs. TanStack Query, API client in `shared/api` (postponed by the user).
 2. **Shell extras when needed**: user menu (after auth), dark mode toggle, more menu items/groups as pages are added.
-3. **Small open items**: formatted inputs (phone, business number), 404 inside the shell, sidebar open state across reloads (all postponed by the user).
+3. **Small open items**: phone and business number formats, 404 inside the shell, sidebar open state across reloads (all postponed by the user).

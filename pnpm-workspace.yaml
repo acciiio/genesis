@@ -11,8 +11,6 @@ trustPolicyIgnoreAfter: 10080
 
 # Remove this workaround when the Steiger plugin replaces tsconfck.
 overrides:
-  # Remove with the toast patch when the new Core UI package is released.
-  "@acciiio/ui@0.1.2>sonner": "-"
   "@feature-sliced/steiger-plugin@0.8.2>tsconfck": "-"
 
 packageExtensions:
@@ -21,5 +19,4 @@ packageExtensions:
       get-tsconfig: 4.14.7
 
 patchedDependencies:
-  "@acciiio/ui@0.1.2": patches/acciiio-ui-0.1.2-toast.patch
   "@feature-sliced/steiger-plugin@0.8.2": patches/steiger-plugin-0.8.2.patch

@@ -45,6 +45,7 @@ Run setup once before editing this README. It updates the private package manife
 | `pnpm lint` | Biome, then Steiger (FSD rules) on `src` |
 | `pnpm lint:fix` | Biome fixes: formatting, import order, class order |
 | `pnpm typecheck` | Generate Next.js route types, then check app, scripts, tests and config |
+| `pnpm audit` | Check dependencies for known vulnerabilities |
 | `pnpm test` | Repository rules (Node) and component tests (headless Chromium) |
 | `pnpm test:watch` | The same, rerun on change |
 | `pnpm test:coverage` | The same, with 100% coverage required for `src`; report in `coverage/index.html` |
@@ -92,30 +93,28 @@ Existing apps can apply [migration guides](docs/migrations/README.md) selectivel
 
 ## Shared packages
 
-| Package | Import example |
-| --- | --- |
-| `@acciiio/ui` | `import { Button } from "@acciiio/ui/button"` |
-| `@acciiio/hooks` | `import { useIsMobile } from "@acciiio/hooks/use-mobile"` |
-| `@acciiio/utils` | `import { isDateValue } from "@acciiio/utils/date"` |
+Genesis imports UI directly. Its published package installs Hooks and Utils. The table lists the versions resolved by the current lockfile.
 
-The app depends on `@acciiio/ui`, which brings `hooks` and `utils` with it. Before importing `hooks` or `utils` directly, add them with `pnpm add @acciiio/hooks @acciiio/utils`. Import one subpath per module.
+| Package | Version | Import example |
+| --- | --- | --- |
+| [@acciiio/ui](https://www.npmjs.com/package/@acciiio/ui) | 0.3.0 | `import { Result } from "@acciiio/ui/result"` |
+| [@acciiio/hooks](https://www.npmjs.com/package/@acciiio/hooks) | 0.1.3 | `import { useIsMobile } from "@acciiio/hooks/use-mobile"` |
+| [@acciiio/utils](https://www.npmjs.com/package/@acciiio/utils) | 0.2.0 | `import { isDateValue } from "@acciiio/utils/date"` |
 
-- `src/app/styles/index.css` loads the theme with `@import "@acciiio/ui/theme.css"`. That import also lets Tailwind find the package's classes.
-- `src/app/entrypoint/providers.tsx` mounts `TooltipProvider`, `ModalHost` and `Toaster` once.
-- Component examples run in the core Lab: `pnpm dev` in `acciiio/core`, then open `/lab`.
-- Update to new releases with `pnpm up "@acciiio/*"`. `pnpm-workspace.yaml` exempts `@acciiio/*` from pnpm's one-day minimum release age, so a new release installs right away.
+Add Hooks or Utils as direct dependencies when you first import them in application code. Import each module through its public subpath.
 
-### Temporary Toast patch
+- [Global styles](src/app/styles/index.css) load `@acciiio/ui/theme.css` once. The theme registers the compiled components with Tailwind.
+- [Providers](src/app/entrypoint/providers.tsx) mount `TooltipProvider`, `ModalHost` and a single top-center `Toaster`. In client event handlers, import `toast` from `@acciiio/ui/toast` and call `toast.add({ type: "success", title: "Saved" })`.
+- The [404 page](src/pages/not-found/ui/not-found-page.tsx) uses `Result` and a Next.js link styled with `buttonVariants()`. The link keeps its native navigation behavior.
+- Browse [Core Lab examples](https://github.com/acciiio/core#explore-the-lab) for forms, trees, feedback and layouts. Run `pnpm dev` in Core to open `/lab`. Genesis ships only the app routes.
 
-The published `@acciiio/ui@0.1.2` lacks the new `@acciiio/ui/toast` entry. pnpm applies `patches/acciiio-ui-0.1.2-toast.patch` to that version to supply Core's compiled Toast module and declarations and remove the old Sonner entry. A matching override drops the unused Sonner dependency. A normal frozen install works without the Core repository.
-
-Once Core publishes the new entry, update the UI dependency, remove its patch and Sonner override from `pnpm-workspace.yaml`, delete the Toast patch, regenerate the lockfile and run the provider tests. Keep the separate Steiger patch.
+Use `pnpm up "@acciiio/*"` for compatible updates. A range such as `^0.1.2` excludes UI 0.3.0. Follow the [Core UI migration guide](docs/migrations/core-ui-0.3.md) to upgrade an older app. Run `pnpm list "@acciiio/*" --depth 2` to verify the resolved versions.
 
 ### Unreleased core changes
 
 With `core` and `genesis` in the same parent folder:
 
-1. Add the overrides to `pnpm-workspace.yaml`:
+1. Merge these entries into the existing `overrides` map in `pnpm-workspace.yaml`. Keep the Steiger override.
 
    ```yaml
    overrides:

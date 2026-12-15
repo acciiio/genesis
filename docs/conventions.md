@@ -537,7 +537,7 @@ When a screen needs a UI element, check for a shadcn/ui component (or block) fir
 
 ### 7.4 Buttons
 
-Use shadcn `Button` (`@acciiio/ui/button`) as is.
+Use the shared `Button` from `@acciiio/ui/button`.
 
 | Prop | Use |
 | --- | --- |
@@ -547,8 +547,8 @@ Use shadcn `Button` (`@acciiio/ui/button`) as is.
 
 - **Icon + text**: put `data-icon="inline-start"` (or `"inline-end"`) on the icon; the button trims the padding on that side.
 - **Icon only**: an `icon*` size and `aria-label`; add a `Tooltip` when the icon alone is not obvious.
-- **Loading**: `disabled` + `aria-busy` + `<Spinner data-icon="inline-start" />`, so it cannot be pressed twice.
-- **Navigation**: a button that goes somewhere is a link: `render={<Link href="..." />}` with `nativeButton={false}` (or an `<a>`).
+- Use `loading` to disable the action, set `aria-busy` and show a spinner. Set `loadingText` when a different label helps explain the wait.
+- For navigation, use `<Link href="/" className={buttonVariants()}>Home</Link>` with `buttonVariants` from `@acciiio/ui/button`. This preserves the link role. See the [404 page](../src/pages/not-found/ui/not-found-page.tsx).
 - **Joined buttons** (segmented choice, paging, split button): shadcn `ButtonGroup` (`@acciiio/ui/button-group`) with `ButtonGroupText` and `ButtonGroupSeparator`; mark the current choice with `aria-pressed`.
 
 Every case with its code is on `/lab/button`.
@@ -587,6 +587,8 @@ The header breadcrumb is built from `NAV_ITEMS`: for `/order/new` it shows the e
 **Reason**: Next.js routes carry no title data, so the titles come from the one list the sidebar already uses instead of a second list that could drift.
 
 ### 8.4 Lab: `/lab`, one page slice
+
+Use the [Core Lab index](https://github.com/acciiio/core#explore-the-lab) to find the module for a screen. The paths in this section belong to Core.
 
 This section and all `/lab` examples refer to `acciiio/core/apps/lab`; paths below are relative to it. Run `pnpm dev` from the core root. This repository has no Lab routes, no `pages/lab` and no `devOnly`.
 
@@ -713,6 +715,8 @@ Name the handler after what it does (`handleSave`, `handleSearch`), following 3.
 
 ### 10.1 One component for every usage mode
 
+Match the height of `Input` and `Select` with `controlSize="sm"` for dense filters or `controlSize="lg"` for larger controls. Both support the default size.
+
 An input component is written once and must work in all three modes. Do not create separate "form" and "non-form" versions.
 
 | Mode | Usage |
@@ -819,6 +823,8 @@ interface MenuOption extends AutocompleteOption {
 - **Groups**: pass `{ label, options }[]` (`OptionGroup` from `@acciiio/utils/option-groups`) instead of a flat array to show headings with separators between groups. Searching filters inside each group and hides groups with no match, heading and separator included. `renderGroupLabel={(group) => ...}` draws the heading's content; extend `OptionGroup` to give groups extra fields (an icon, ...).
 - **Trigger content**: `renderValue={(option) => ...}` draws the selected option in the trigger (single selection; multiple selection uses `renderChip`).
 - **Typing**: extra fields on options and groups reach the render props typed when the data has a declared type (`MENU_GROUPS: MenuGroup[]`). A grouped list written inline without a type loses the option fields, so declare the types, as in the core Lab's `pages/lab/config/lab-custom-options.ts`.
+
+For remote results, pass the current page in `options` and keep off-page selections in `remote.selectedOptions`. The app owns requests, cancellation and retries. See the [Core example](https://github.com/acciiio/core/blob/main/apps/lab/src/pages/lab/ui/lab-example-remote.tsx).
 
 In multiple mode the trigger button fills the box behind the chips, because chips contain buttons and a button cannot contain a button; clicks on or between chips fall through to the trigger and open the list.
 
@@ -1001,6 +1007,19 @@ The text box shared by dates and times is `ParsedTextInput` (`@acciiio/ui/parsed
 
 **Reason**: Same rule as dates, so forms treat both alike. Separate hour and minute columns keep both lists short (24 and 12 items) and let either part be changed alone; typing covers the rest; a native `<input type="time">` looks and behaves differently per browser and follows the OS for AM/PM. 24-hour only, because AM/PM is slower to type and ambiguous around 12.
 
+### 10.15 Additional Core controls
+
+Choose a control by the value the app needs to submit. Import only the modules the screen uses.
+
+| Need | Component and subpath | Integration |
+| --- | --- | --- |
+| Formatted digits | `FormattedInput` from `formatted-input` | Display separators and submit digits. |
+| Tags | `TagInput` from `tag-input` | Use `formData.getAll(name)` for repeated entries. |
+| Text limit | `CountedTextarea` from `textarea` | Show the count and set a limit as needed. |
+| Nested choices | `TreeSelect` from `tree-select` | Give each node a unique string value and keep the array stable until the data changes. |
+| Files | `FileUpload` from `file-upload` | Read local files with `formData.getAll(name)`. The app uploads them and validates them on the server. |
+| Rich text | `RichTextEditor` from `rich-text-editor` | A named field submits JSON. Validate the document before storage or rendering. |
+
 ---
 
 ## 11. Feedback
@@ -1024,7 +1043,7 @@ toast.close(id);
 - Use `toast.promise(request, { loading, success, error })` to update one notification through an async operation. Handle the returned promise's rejection.
 - A separate `createToastManager()` and `<Toaster toastManager={manager} />` isolate previews from app notifications.
 
-This shares the same Base UI manager between the starter and the Core Lab. See the temporary npm patch instructions in the README until Core ships the new subpath.
+Core UI 0.3.0 ships the toast manager and host together. For an older project, follow the [migration guide](migrations/core-ui-0.3.md).
 
 ### 11.2 Modals: `openModal()` + `ModalLayout` + `ModalButton`
 
@@ -1059,7 +1078,7 @@ if (result?.type === "saved") {
 | Piece | Role |
 | --- | --- |
 | `openModal(render, options?)` → `Promise<T \| undefined>` | Opens any content on top of open modals (they stack). `render` and `useModal<T>()` give `close(value)` and `dismiss()`. Resolves the `close` value, or `undefined` when dismissed (Esc, outside click, ✕, `DialogClose`, `dismiss()`). `{ role: "alertdialog" }` for questions (outside clicks do not close it). Callable from anywhere, like `toast.add()`. |
-| `ModalLayout` | The usual shape: `title`, `description` (top), `children` (content), `footer` (bottom), all any JSX. Props only for what Tailwind cannot do with one class: `position` (nine places, default `center`), `showCloseButton` (✕, default `true`), `fixed` (`both` (default), `header`, `footer`, `none`: which parts stay put while the content scrolls). Everything else is Tailwind: `className` for the modal (width: `sm:max-w-lg`), `classNames` for `header`, `title`, `description`, `body`, `footer`. |
+| `ModalLayout` | Use `fullScreen` for all screens or `fullScreen="mobile"` for phones. The usual shape: `title`, `description` (top), `children` (content), `footer` (bottom), all any JSX. Props only for what Tailwind cannot do with one class: `position` (nine places, default `center`), `showCloseButton` (✕, default `true`), `fixed` (`both` (default), `header`, `footer`, `none`: which parts stay put while the content scrolls). Everything else is Tailwind: `className` for the modal (width: `sm:max-w-lg`), `classNames` for `header`, `title`, `description`, `body`, `footer`. |
 | `ModalButton` | A `Button` that closes its modal: with `value` → `close(value)`, without → dismiss. `onClick` is work to run first: meanwhile this button shows a spinner (`aria-busy`) and every button and dismissal is blocked; if it throws, the modal stays open (report the failure inside it). Any `Button` props (variant, size, className). |
 
 **Footer layouts** (Tailwind on `classNames.footer`; the default is right-aligned in a row, stacked full-width on phones)
@@ -1165,6 +1184,7 @@ Every response (pages, 404, static files) gets these headers from `headers()` in
 - pnpm 12 does not install releases younger than one day (`minimumReleaseAge`). `@acciiio/*` is exempt, so a core release can be used right away.
 - `trustPolicy: no-downgrade` refuses a version published with weaker evidence than earlier ones, e.g. by hand with a token after earlier versions came from GitHub Actions with provenance. This is what guards the exempt `@acciiio` releases. `trustPolicyIgnoreAfter: 10080` checks only versions from the last 7 days, because some old backports (`semver@6.3.1`, `chokidar@4.0.3`) were published without provenance.
 - Never commit `file:`/`link:` overrides for `@acciiio` packages (README, "Unreleased core changes"). `tests/project.test.ts` fails if one is left in.
+- Keep the published UI package free of local patches. Test the app provider with the same toast manager that consumers install from npm.
 - Run `pnpm audit` when adding or updating a dependency.
 
 ### 13.3 Repository and CI

@@ -25,14 +25,44 @@ it("Accio! shows toast.add() calls in the app toaster at the top center", async 
   act(() => {
     toast.add({ type: "success", title: "Saved", description: "Order ORD-1" });
   });
-  expect(await screen.findByText("Saved")).toBeTruthy();
+  const saved = await screen.findByText("Saved");
   expect(screen.getByText("Order ORD-1")).toBeTruthy();
-  const toaster = screen.getByText("Saved").closest('[data-slot="toast-viewport"]');
+  const toaster = saved.closest('[data-slot="toast-viewport"]');
   expect(toaster?.getAttribute("data-position")).toBe("top-center");
   act(() => {
     toast.close();
   });
   await waitFor(() => expect(screen.queryByText("Saved")).toBeNull());
+});
+
+it("Accio! updates one pending notification and leaves other messages open", async () => {
+  render(
+    <Providers>
+      <p>App content</p>
+    </Providers>,
+  );
+  let id!: string;
+  act(() => {
+    toast.add({ title: "Offline", timeout: 0 });
+    id = toast.add({ type: "loading", title: "Saving" });
+  });
+  await screen.findByText("Saving");
+  // A limited toast stays in the DOM but cannot be reached in the stack.
+  expect(screen.getByText("Offline").closest("[data-limited]")).toBeNull();
+  act(() => {
+    toast.update(id, { type: "error", title: "Save failed" });
+  });
+  await screen.findByText("Save failed");
+  expect(screen.queryByText("Saving")).toBeNull();
+  act(() => {
+    toast.close(id);
+  });
+  await waitFor(() => expect(screen.queryByText("Save failed")).toBeNull());
+  expect(screen.getByText("Offline")).toBeTruthy();
+  act(() => {
+    toast.close();
+  });
+  await waitFor(() => expect(screen.queryByText("Offline")).toBeNull());
 });
 
 const SessionContext = createContext("none");
@@ -48,7 +78,7 @@ it("Accio! renders openModal() content inside the app tree and returns its value
       </Providers>
     </SessionContext.Provider>,
   );
-  let result: Promise<boolean | undefined> = Promise.resolve(undefined);
+  let result!: Promise<boolean | undefined>;
   act(() => {
     result = openModal<boolean>(() => (
       <ModalLayout
@@ -83,7 +113,7 @@ it("Accio! resolves undefined when a modal is dismissed", async () => {
       <p>App content</p>
     </Providers>,
   );
-  let result: Promise<string | undefined> = Promise.resolve("not opened");
+  let result!: Promise<string | undefined>;
   act(() => {
     result = openModal<string>(() => <ModalLayout title="Details">Body</ModalLayout>);
   });
