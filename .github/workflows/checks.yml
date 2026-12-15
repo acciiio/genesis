@@ -27,11 +27,13 @@ jobs:
           node-version-file: .nvmrc
           package-manager-cache: false
       - run: npm install --global "$(node -p "require('./package.json').packageManager")"
+      - run: node --test .github/scripts/pr-body.test.mjs
       - run: pnpm install --frozen-lockfile
       - run: pnpm exec playwright install --with-deps chromium --only-shell
       - run: pnpm lint
       - run: pnpm typecheck
-      - run: pnpm test:coverage
+      - name: Unit and component tests
+        run: pnpm test:coverage --reporter=default --reporter=json --outputFile.json="$RUNNER_TEMP/vitest.json"
       - name: Save HTML coverage
         if: always() && hashFiles('coverage/index.html') != ''
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -39,8 +41,21 @@ jobs:
           name: coverage
           path: coverage/
           retention-days: 14
-      # Builds the app, then runs the browser tests against `next start`.
-      - run: pnpm test:e2e
+      - run: pnpm build
+      - name: End-to-end tests
+        env:
+          PLAYWRIGHT_JSON_OUTPUT_FILE: ${{ runner.temp }}/playwright.json
+        run: pnpm exec playwright test --reporter=list,json
+      - name: Collect PR test totals
+        if: always() && github.event_name == 'pull_request'
+        run: node .github/scripts/test-report.mjs > "$RUNNER_TEMP/pr-tests-$GITHUB_RUN_ATTEMPT.json"
+      - name: Save PR test totals
+        if: always() && github.event_name == 'pull_request'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          path: ${{ runner.temp }}/pr-tests-${{ github.run_attempt }}.json
+          archive: false
+          retention-days: 1
       - name: Save failed browser traces
         if: failure() && hashFiles('test-results/**/trace.zip') != ''
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

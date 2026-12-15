@@ -2,7 +2,7 @@
 
 > Update this file at the end of each step so work can be resumed from any machine or session.
 
-Last updated: 2026-12-15 (step 59, dead code review)
+Last updated: 2026-12-15 (step 62, PR test table)
 
 ## Goal
 
@@ -122,6 +122,12 @@ Ground rules for how we work:
 Verified the starter and a fresh copy renamed with `pnpm setup:project`. Both passed lint, type checking, 41 Vitest tests with 100% coverage of `src`, the production build and 11 Playwright tests. A frozen install succeeded without a local Core checkout. The dependency audit reported no known vulnerabilities.
 
 59. **Dead code review**. Removed unused test initializers and teardown calls. Only tests that resize the browser reset it. Dependency checks share a single source scan. Verified that Steiger loads its config and plugin. TypeScript and Knip found no unused application modules or dependencies after accounting for that entry point. Lint, type checks, 41 Vitest tests with full `src` coverage, the production build and 11 Playwright tests passed.
+
+60. **Pull request template**. Simplified the template to two bullet lists for changes and tests.
+
+61. **Pull request automation**. The default branch updates Summary and Test when Checks starts and finishes. The workflow reads PR metadata and job results, preserves manual notes outside the marked sections and skips forks and bots. See [the contribution guide](../CONTRIBUTING.md).
+
+62. **PR test table**. Kept Summary as a list. Test now combines GitHub step results with Vitest, Playwright and coverage totals for the same run attempt. The workflow reads a compact JSON report without extracting PR archives.
 
 ## Current structure
 
