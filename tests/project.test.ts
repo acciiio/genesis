@@ -174,6 +174,19 @@ describe("supply chain (conventions 13)", () => {
     expect(read(".github/workflows/checks.yml")).toContain("workflow_call:");
   });
 
+  it("Accio! publishes only with the release owner's environment token", () => {
+    const release = read(".github/workflows/release.yml");
+    expect(release).toContain("github.actor == 'charmingjae'");
+    expect(release).toContain("github.triggering_actor == 'charmingjae'");
+    expect(release).toContain("permissions: {}");
+    expect(release).toContain("name: github-release");
+    expect(release).toContain(`GH_TOKEN: \${{ secrets.RELEASE_TOKEN }}`);
+    expect(release).not.toContain("github.token");
+    const identityCheck = release.indexOf('if [[ "$(gh api user --jq .login)" != charmingjae ]]');
+    expect(identityCheck).toBeGreaterThan(-1);
+    expect(release.indexOf("gh release create")).toBeGreaterThan(identityCheck);
+  });
+
   it("Accio! keeps Dependabot updating the pinned actions", () => {
     const config = read(".github/dependabot.yml");
     expect(config).toContain("package-ecosystem: github-actions");

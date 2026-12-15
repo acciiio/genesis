@@ -2,7 +2,7 @@
 
 > Update this file at the end of each step so work can be resumed from any machine or session.
 
-Last updated: 2026-12-15 (step 62, PR test table)
+Last updated: 2026-12-15 (step 63, personal GitHub releases)
 
 ## Goal
 
@@ -128,6 +128,8 @@ Verified the starter and a fresh copy renamed with `pnpm setup:project`. Both pa
 61. **Pull request automation**. The default branch updates Summary and Test when Checks starts and finishes. The workflow reads PR metadata and job results, preserves manual notes outside the marked sections and skips forks and bots. See [the contribution guide](../CONTRIBUTING.md).
 
 62. **PR test table**. Kept Summary as a list. Test now combines GitHub step results with Vitest, Playwright and coverage totals for the same run attempt. The workflow reads a compact JSON report without extracting PR archives.
+
+63. **Personal GitHub releases**. Restricted publication to `charmingjae` and verified the owner of `RELEASE_TOKEN` from the `main`-only `github-release` environment before tagging. Kept manual version selection and checks on the selected commit.
 
 ## Current structure
 
