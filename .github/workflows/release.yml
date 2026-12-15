@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       bump:
-        description: Version increment (choose minor for the first v0.1.0)
+        description: Version increment from the latest stable tag
         required: true
         type: choice
         options:
@@ -26,18 +26,27 @@ jobs:
 
   release:
     needs: checks
+    if: github.actor == 'charmingjae' && github.triggering_actor == 'charmingjae'
     runs-on: ubuntu-latest
     timeout-minutes: 5
-    permissions:
-      contents: write
+    permissions: {}
+    environment:
+      name: github-release
+      deployment: false
     steps:
-      - name: Tag the verified commit and publish release notes
+      - name: Tag the verified commit and publish as charmingjae
         shell: bash
         env:
-          GH_TOKEN: ${{ github.token }}
+          GH_TOKEN: ${{ secrets.RELEASE_TOKEN }}
           BUMP: ${{ inputs.bump }}
         run: |
           set -euo pipefail
+          : "${GH_TOKEN:?Set RELEASE_TOKEN in the github-release environment}"
+          if [[ "$(gh api user --jq .login)" != charmingjae ]]; then
+            echo "::error::RELEASE_TOKEN must belong to charmingjae."
+            exit 1
+          fi
+
           repo="repos/$GITHUB_REPOSITORY"
           head=$(gh api "$repo/commits/main" --jq '.sha')
           if [[ "$head" != "$GITHUB_SHA" ]]; then
