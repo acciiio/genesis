@@ -80,11 +80,14 @@ it("Accio! matches parents by whole path segments, not by prefix", () => {
   expect(getMenuLink("Order stats").hasAttribute("data-active")).toBe(true);
 });
 
-it("Accio! shows the nearest menu parent for a page that is not in the menu", () => {
+it("Accio! keeps the parent navigable on an unlisted detail page", () => {
   renderShellAt("/order/123");
   expect(getCrumbs()).toEqual(["Orders"]);
   const breadcrumb = screen.getByRole("navigation", { name: "breadcrumb" });
-  expect(within(breadcrumb).getByText("Orders").getAttribute("aria-current")).toBe("page");
+  expect(within(breadcrumb).getByRole("link", { name: "Orders" }).getAttribute("href")).toBe(
+    "/order",
+  );
+  expect(breadcrumb.querySelector("[aria-current]")).toBeNull();
   expect(getMenuLink("Orders").hasAttribute("data-active")).toBe(false);
 });
 

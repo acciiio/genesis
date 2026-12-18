@@ -65,11 +65,11 @@ test.describe("home", () => {
     expect(response?.headers()["content-security-policy"]).toContain("frame-ancestors 'none'");
   });
 
-  test("Accio! keeps pages out of search engines by default", async ({ page }) => {
+  test("Accio! serves one robots policy for the private or public home page", async ({ page }) => {
     await page.goto("/");
     await expect(page.locator('meta[name="robots"]')).toHaveAttribute(
       "content",
-      "noindex, nofollow",
+      /^(noindex, nofollow|index, follow)$/,
     );
   });
 

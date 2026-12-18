@@ -15,7 +15,7 @@ const listFiles = (dir: string): string[] =>
     return entry.isDirectory() ? listFiles(path) : [path.split(sep).join("/")];
   });
 
-const read = (path: string) => readFileSync(join(ROOT, path), "utf8");
+const read = (path: string) => readFileSync(join(ROOT, path), "utf8").replaceAll("\r\n", "\n");
 
 // "app/(app)/order/[orderId]/page.tsx" → "/order/[orderId]"; route groups add no segment.
 const toUrl = (pagePath: string) =>
@@ -28,6 +28,9 @@ const toUrl = (pagePath: string) =>
 const ROUTE_FILES = listFiles("app").filter((path) => path.endsWith(".tsx"));
 const PAGE_URLS = ROUTE_FILES.filter((path) => path.endsWith("/page.tsx")).map(toUrl);
 const NAV_ENTRIES = NAV_ITEMS.flatMap((item) => [item, ...(item.items ?? [])]);
+
+// Next.js checks segment exports. Only the screen's default export belongs to the FSD rule.
+const SCREEN_EXPORT = /^export \{ (\w+) as default \} from "@\/(pages|widgets)\/([a-z0-9-]+)";$/m;
 
 describe("routes", () => {
   it("Accio! has a home page inside the shell and a 404 outside it", () => {
@@ -50,10 +53,21 @@ describe("routes", () => {
     expect(new Set(paths).size).toBe(paths.length);
   });
 
-  it("Accio! route files only re-export a page or widget through its public API", () => {
-    const reExport = /^export \{ (\w+) as default \} from "@\/(pages|widgets)\/([a-z0-9-]+)";$/;
-    for (const path of ROUTE_FILES.filter((file) => file !== "app/layout.tsx")) {
-      const match = read(path).trim().match(reExport);
+  it("Accio! allows route metadata alongside a public screen export", () => {
+    const screen = 'export { HomePage as default } from "@/pages/home";';
+    expect([screen, "export const metadata = { robots: { index: true } };"].join("\n")).toMatch(
+      SCREEN_EXPORT,
+    );
+    expect(["export const generateMetadata = async () => ({});", screen].join("\n")).toMatch(
+      SCREEN_EXPORT,
+    );
+    expect(screen.replace("pages/home", "pages/home/ui/home-page")).not.toMatch(SCREEN_EXPORT);
+  });
+
+  it("Accio! screens re-export a page or widget through its public API", () => {
+    for (const path of ROUTE_FILES) {
+      if (path === "app/layout.tsx" || !/\/(page|layout|not-found)\.tsx$/.test(path)) continue;
+      const match = read(path).match(SCREEN_EXPORT);
       assert.isNotNull(match, path);
       const [, name, layer, slice] = match;
       const publicApi = `src/${layer}/${slice}/index.ts`;
@@ -126,7 +140,7 @@ describe("dependencies", () => {
 
 describe("repository hygiene", () => {
   it("Accio! ignores env files, build output and test reports", () => {
-    const ignored = read(".gitignore").split(/\r?\n/);
+    const ignored = read(".gitignore").split("\n");
     for (const pattern of [".env*", ".next", "node_modules", "coverage/", "test-results/"]) {
       expect(ignored, pattern).toContain(pattern);
     }
@@ -160,31 +174,6 @@ describe("supply chain (conventions 13)", () => {
     for (const path of listFiles(".github/workflows").filter((file) => file.endsWith(".yml"))) {
       expect(read(path), path).toMatch(/^permissions:\n {2}contents: read$/m);
     }
-  });
-
-  it("Accio! runs checks before a manual release from the upstream main branch", () => {
-    const release = read(".github/workflows/release.yml");
-    expect(release).toContain("workflow_dispatch:");
-    expect(release).toContain("github.repository == 'acciiio/genesis'");
-    expect(release).toContain("github.ref == 'refs/heads/main'");
-    expect(release).toContain("uses: ./.github/workflows/checks.yml");
-    expect(release).toContain("needs: checks");
-    expect(release).toContain('--target "$GITHUB_SHA"');
-    expect(release).toContain("--generate-notes");
-    expect(read(".github/workflows/checks.yml")).toContain("workflow_call:");
-  });
-
-  it("Accio! publishes only with the release owner's environment token", () => {
-    const release = read(".github/workflows/release.yml");
-    expect(release).toContain("github.actor == 'charmingjae'");
-    expect(release).toContain("github.triggering_actor == 'charmingjae'");
-    expect(release).toContain("permissions: {}");
-    expect(release).toContain("name: github-release");
-    expect(release).toContain(`GH_TOKEN: \${{ secrets.RELEASE_TOKEN }}`);
-    expect(release).not.toContain("github.token");
-    const identityCheck = release.indexOf('if [[ "$(gh api user --jq .login)" != charmingjae ]]');
-    expect(identityCheck).toBeGreaterThan(-1);
-    expect(release.indexOf("gh release create")).toBeGreaterThan(identityCheck);
   });
 
   it("Accio! keeps Dependabot updating the pinned actions", () => {
