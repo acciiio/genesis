@@ -2,7 +2,7 @@
 
 > Update this file at the end of each step so work can be resumed from any machine or session.
 
-Last updated: 2026-12-15 (step 63, personal GitHub releases)
+Last updated: 2026-12-18 (step 64, template fixes)
 
 ## Goal
 
@@ -130,6 +130,10 @@ Verified the starter and a fresh copy renamed with `pnpm setup:project`. Both pa
 62. **PR test table**. Kept Summary as a list. Test now combines GitHub step results with Vitest, Playwright and coverage totals for the same run attempt. The workflow reads a compact JSON report without extracting PR archives.
 
 63. **Personal GitHub releases**. Restricted publication to `charmingjae` and verified the owner of `RELEASE_TOKEN` from the `main`-only `github-release` environment before tagging. Kept manual version selection and checks on the selected commit.
+
+64. **Template fixes**. Route checks allow Next.js metadata and special files. Repository checks normalize CRLF and Git checks out text with LF. Breadcrumbs keep parent links on unlisted detail pages. Fresh setup removes the upstream release workflow, its tests and guide, starts a new progress log and replaces the upstream reporting policy. Configure the new repository's reporting contact and protections separately.
+
+   Verified lint, types, coverage, production builds and 11 browser tests in both Genesis and an initialized copy. Genesis passed 45 Vitest tests and 8 PR automation tests. The copy passed 43 Vitest tests with public home metadata and custom loading and error files. Its 24 Node tests also passed with CRLF in the workflow and workspace YAML. Built HTML contained `noindex, nofollow` by default and `index, follow` after opt-in.
 
 ## Current structure
 

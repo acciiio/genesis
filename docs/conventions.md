@@ -18,6 +18,7 @@ These rules apply to all code. Every rule comes with its reason. A rule without 
 | Quotes | Double quotes | Consistent with JSX attribute quotes. |
 | Semicolons | Always | No need to think about ASI (automatic semicolon insertion) edge cases. |
 | Trailing commas | Everywhere possible | Adding an item changes only one line in the diff. |
+| Line endings | LF for text files | Git uses `.gitattributes` to keep checkouts consistent. Repository checks also normalize CRLF. |
 | Import order | External packages → `@/` → relative paths, blank line between groups | Where each dependency comes from is visible at a glance. |
 
 ```ts
@@ -141,7 +142,7 @@ pages/README.md      # empty on purpose: keeps Next.js from reading src/pages as
 src/                 # FSD layers, unchanged (src/app is the FSD app layer, imported as @/app/...)
 ```
 
-- Root `app/` files hold no screens or logic: a route file re-exports a page (or widget) through its public API, and adds only what Next.js reads from that file (`metadata`, or a wrapper such as the core Lab's `devOnly`).
+- In `app/`, `page.tsx`, nested `layout.tsx` and `not-found.tsx` re-export their default screen through the page or widget public API. Next.js exports such as `metadata`, `generateMetadata` and segment settings can accompany that export. Keep business logic in `src/`. Special files such as `error.tsx` and `loading.tsx` follow their own Next.js conventions.
 - Do not delete the root `pages/` folder.
 - steiger scans `src` only, so a slice used only by root `app/` files (e.g. `widgets/app-layout`, mounted by `app/(app)/layout.tsx`) looks unused; turn off `fsd/insignificant-slice` for that slice in `steiger.config.ts`, with a comment.
 
@@ -580,7 +581,7 @@ Sidebar menu items are a `NAV_ITEMS` array of `{ title, to, icon, items? }`. `to
 
 ### 8.3 Header titles: from the menu items
 
-The header breadcrumb is built from `NAV_ITEMS`: for `/order/new` it shows the entries whose `to` is `/order` and `/order/new` (`Orders › New order`), for `/` the `Home` entry. Every crumb except the last is a link.
+The header breadcrumb uses `NAV_ITEMS`. For `/order/new` it shows `Orders › New order`. Only an exact path match gets `aria-current="page"`. On an unlisted path such as `/order/123`, `Orders` stays a link to `/order`.
 
 - A screen that should show a title is a menu entry (or a sub-item). How screens that are not in the menu (detail pages such as `/order/[orderId]`) get a title is decided when the first one is built.
 
@@ -1189,17 +1190,17 @@ Every response (pages, 404, static files) gets these headers from `headers()` in
 
 ### 13.3 Repository and CI
 
-- `main` takes changes only through pull requests, and only organization owners can merge (rulesets **Protect main** and **Owner merges only**). The `verify` job of the **Checks** workflow is a required check, accepted only from GitHub Actions. Merged branches are deleted automatically.
-- Workflows reference actions by full commit SHA with the version in a comment (`actions/checkout@<sha> # v7.0.1`). The repository setting refuses unpinned actions. Dependabot (`.github/dependabot.yml`) proposes updates weekly, a week after each release; read the action's release notes before merging one.
+- Configure branch protection, merge permissions and required checks for each repository. Require the `verify` job of the **Checks** workflow on pull requests to `main`.
+- Workflows reference actions by full commit SHA with the version in a comment (`actions/checkout@<sha> # v7.0.1`). Configure the repository to refuse unpinned actions. Dependabot (`.github/dependabot.yml`) proposes updates weekly, a week after each release. Read the action release notes before merging.
 - Workflows start with `permissions: contents: read`; a job that needs more asks for it itself. Checkout uses `persist-credentials: false`.
-- Secrets never go into the repository. `.env*` is ignored (except `.env.example`, which documents variable names without values), and GitHub secret scanning blocks pushes that contain known token formats.
+- Secrets never go into the repository. `.env*` is ignored except for `.env.example`, which documents variable names without values. Enable secret scanning and push protection where available.
 
-**Reason**: A tag can be moved to other code; a SHA cannot. Read-only defaults and owner-only merges keep one compromised workflow, dependency or account from reaching `main` or the npm packages.
+**Reason**: Pinning actions fixes the code that runs in CI. Read-only defaults and required reviews limit the impact of a compromised workflow, dependency or account.
 
 
 ## 14. Genesis template and releases
 
 - Keep the public display name and description in `src/shared/config/project.json`. Import them through `@/shared/config` so the layout, sidebar, home page and tests use one source. Only the setup command changes the initial package name and README. This avoids replacing unrelated text or injecting user input into source files.
-- Use [GitHub releases](releases.md) for the template. Keep the app package private. Manual version selection lets maintainers group related changes. Release runs reuse the checks workflow and publish only the verified main commit in the upstream repository. Protect `v*` tags against updates and deletion so projects can refer to stable starting points.
+- Keep the app package private. Setup removes the upstream publishing workflow, its tests and its guide, starts a new progress log and resets the reporting policy. Configure releases and private reporting for the app separately.
 - Check npm daily with Dependabot. Group `@acciiio/*` updates so related releases arrive together. A seven-day cooldown applies to other routine updates. Keep Next.js and React updates separate for review and group compatible development tool updates. GitHub Actions keeps its weekly schedule. All updates need review.
 - Document manual upgrades in [migration guides](migrations/README.md) because new projects have independent Git histories.

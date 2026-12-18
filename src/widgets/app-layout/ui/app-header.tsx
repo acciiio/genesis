@@ -40,7 +40,7 @@ export const AppHeader = () => {
             <Fragment key={crumb.to}>
               {index > 0 && <BreadcrumbSeparator />}
               <BreadcrumbItem>
-                {index < crumbs.length - 1 ? (
+                {crumb.to !== pathname ? (
                   <BreadcrumbLink render={<Link href={crumb.to} />}>{crumb.title}</BreadcrumbLink>
                 ) : (
                   <BreadcrumbPage>{crumb.title}</BreadcrumbPage>

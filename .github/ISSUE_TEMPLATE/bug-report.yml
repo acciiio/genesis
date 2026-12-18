@@ -1,14 +1,14 @@
 name: Bug report
-description: Report a reproducible problem in the starter.
+description: Report a reproducible problem.
 title: "[Bug] "
 body:
   - type: markdown
     attributes:
-      value: "Remove credentials and personal data. Report vulnerabilities privately through the Security tab."
+      value: "Remove credentials and personal data. Follow SECURITY.md for private reports."
   - type: input
     id: version
     attributes:
-      label: Genesis tag or commit
+      label: Version or commit
       placeholder: v0.1.0
     validations:
       required: true

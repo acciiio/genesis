@@ -1,5 +1,5 @@
 name: Feature request
-description: Suggest a change that benefits projects built from Genesis.
+description: Suggest a change to this project.
 title: "[Feature] "
 body:
   - type: textarea

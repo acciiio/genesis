@@ -25,4 +25,6 @@ If verification fails, fix it through a pull request. If main moved, dispatch ag
 
 ## New projects
 
+Running `pnpm setup:project` removes the upstream release workflow, its tests and this guide from the new app.
+
 **Use this template** starts from the default branch. For a reproducible starting point, download the source archive of the chosen release and initialize a new repository. The Genesis Release workflow runs only in `acciiio/genesis`. Configure your own release process, repository rules and security reporting separately.

@@ -31,7 +31,11 @@ Enter a lowercase package name, display name and short description. You can also
 pnpm setup:project my-admin "My Admin" "Internal administration dashboard"
 ```
 
-Run setup once before editing this README. It updates the private package manifest, README introduction and [project identity](src/shared/config/project.json). The page metadata, sidebar, greeting and tests read the same identity. For later edits, update the identity file directly. Configure your new repository's branch protections and private reporting contact separately.
+Run setup once in a fresh copy before editing any files. It updates the private package manifest, README introduction and [project identity](src/shared/config/project.json). The page metadata, sidebar, greeting and tests read the same identity. For later edits, update the identity file directly.
+
+Setup removes the Genesis release workflow, its tests and publishing guide. It starts a new progress log and replaces the upstream security policy. The Checks workflow and Dependabot stay in place. Configure branch protections and add your private reporting contact to `SECURITY.md`.
+
+Genesis requires pull requests, passing checks and owner approval on `main`. These repository settings do not transfer to new apps.
 
 **Use this template** copies the default branch. For an exact version, start from a release archive. [Release instructions](docs/releases.md) cover version selection and publishing.
 
@@ -55,16 +59,10 @@ After `pnpm install`, install the test browser once: `pnpm exec playwright insta
 
 The **Checks** workflow runs lint, type check, coverage and end-to-end tests on every pull request and push to `main`. All of them must pass before merging.
 
-## Branches in Genesis and new repositories
-
-In Genesis, `main` accepts changes only through pull requests, and only an organization owner can merge them (rulesets **Protect main** and **Owner merges only**). The `verify` job of the Checks workflow must pass before merging. Work on a branch and open a pull request; GitHub deletes the branch after the merge.
-
-These settings are repository-specific. Configure them separately when you create an app.
-
 ## Security
 
 - `next.config.ts` sends a Content Security Policy and other security headers on every response. Add an outside origin (API, analytics) to the matching CSP directive in the same change.
-- Workflows pin actions to commit SHAs; Genesis refuses unpinned actions, and Dependabot proposes updates.
+- Workflows pin actions to commit SHAs and Dependabot proposes updates.
 - pnpm refuses dependency versions whose publishing evidence got weaker (`trustPolicy: no-downgrade`).
 - Keep secrets in `.env*` files, which are ignored. Commit only an `.env.example` without values.
 
@@ -73,7 +71,7 @@ Details and reasons: conventions section 13.
 ## Architecture
 
 ```
-app/                     # Next.js routes only; each file re-exports a page or widget
+app/                     # Next.js routes, metadata and special files
 pages/README.md          # keeps Next.js from routing src/pages (do not delete)
 scripts/setup-project.ts   # one-time setup in a fresh copy
 src/
@@ -84,7 +82,7 @@ src/
 tests/                   # Vitest: repository rules (*.test.ts) and component tests (*.test.tsx)
 e2e/                     # Playwright tests against the production build
 docs/                    # conventions and progress
-patches/                 # Steiger plugin fix (see progress, known issues)
+patches/                 # Steiger plugin fix (see pnpm-workspace.yaml)
 ```
 
 ## Updating
@@ -93,7 +91,7 @@ Existing apps can apply [migration guides](docs/migrations/README.md) selectivel
 
 ## Shared packages
 
-Genesis imports UI directly. Its published package installs Hooks and Utils. The table lists the versions resolved by the current lockfile.
+The app imports UI directly. Its published package installs Hooks and Utils. The table lists the versions resolved by the current lockfile.
 
 | Package | Version | Import example |
 | --- | --- | --- |
@@ -106,13 +104,13 @@ Add Hooks or Utils as direct dependencies when you first import them in applicat
 - [Global styles](src/app/styles/index.css) load `@acciiio/ui/theme.css` once. The theme registers the compiled components with Tailwind.
 - [Providers](src/app/entrypoint/providers.tsx) mount `TooltipProvider`, `ModalHost` and a single top-center `Toaster`. In client event handlers, import `toast` from `@acciiio/ui/toast` and call `toast.add({ type: "success", title: "Saved" })`.
 - The [404 page](src/pages/not-found/ui/not-found-page.tsx) uses `Result` and a Next.js link styled with `buttonVariants()`. The link keeps its native navigation behavior.
-- Browse [Core Lab examples](https://github.com/acciiio/core#explore-the-lab) for forms, trees, feedback and layouts. Run `pnpm dev` in Core to open `/lab`. Genesis ships only the app routes.
+- Browse [Core Lab examples](https://github.com/acciiio/core#explore-the-lab) for forms, trees, feedback and layouts. Run `pnpm dev` in Core to open `/lab`.
 
 Use `pnpm up "@acciiio/*"` for compatible updates. A range such as `^0.1.2` excludes UI 0.3.0. Follow the [Core UI migration guide](docs/migrations/core-ui-0.3.md) to upgrade an older app. Run `pnpm list "@acciiio/*" --depth 2` to verify the resolved versions.
 
 ### Unreleased core changes
 
-With `core` and `genesis` in the same parent folder:
+With `core` and this repository in the same parent folder:
 
 1. Merge these entries into the existing `overrides` map in `pnpm-workspace.yaml`. Keep the Steiger override.
 
